@@ -1,0 +1,40 @@
+name: Match live posts
+
+on:
+  schedule:
+    - cron: "5 * * * *"      # every hour; waits inside the run until 15 min before kick-off
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-posts
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Post official live links
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python live.py
+
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "cpl-bot"
+          git config user.email "cpl-bot@users.noreply.github.com"
+          git add live_state.json
+          git diff --cached --quiet || git commit -q -m "Live: update state"
+          git pull --rebase -q || true
+          git push -q || true
