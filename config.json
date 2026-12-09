@@ -45,7 +45,17 @@
       "standings",
       "fixtures and results",
       "live score",
-      "lineups and"
+      "lineups and",
+      "live",
+      "stream",
+      "streaming",
+      "en vivo",
+      "ao vivo",
+      "trực tiếp",
+      "en direct",
+      "canlı",
+      "watch online",
+      "free online"
     ]
   },
   "topics": {
@@ -471,5 +481,14 @@
       "emoji": "🎬",
       "enabled": false
     }
-  ]
+  ],
+  "live": {
+    "links": {
+      "premier": "https://plus.cpl-cambodia.com/en",
+      "league2": "https://www.youtube.com/@CPLTV-Plus/streams",
+      "cup": "https://www.youtube.com/@-hunsencup8789/streams"
+    },
+    "note": "",
+    "minutes_before": 15
+  }
 }
