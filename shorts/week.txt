@@ -1,0 +1,31 @@
+# ============================================================
+#  Jaya XI weekly Short – edit this file every week, then run
+#  "Make YouTube Short" in the GitHub Actions tab.
+#  Lines starting with # are ignored.
+# ============================================================
+
+TITLE: CPL 2026/27
+SUBTITLE: Week 7 Results
+SUBTITLE_KM: លទ្ធផលសប្តាហ៍ទី៧
+
+# Home team | score | Away team
+[results]
+Kirivong Sok Sen Chey | 1-2 | MoI Kampong Dewa
+ISI Dangkor Senchey | 2-2 | Life FC Sihanoukville
+Phnom Penh Crown | 1-2 | Boeung Ket
+Preah Khan Reach Svay Rieng | 3-1 | Nagaworld
+Angkor Tiger | 3-1 | Visakha
+
+# Team | played | points   (top to bottom)
+[table]
+Visakha | 7 | 16
+Preah Khan Reach Svay Rieng | 6 | 14
+Nagaworld | 7 | 14
+Angkor Tiger | 7 | 11
+MoI Kampong Dewa | 6 | 10
+Life FC Sihanoukville | 6 | 8
+Boeung Ket | 6 | 7
+ISI Dangkor Senchey | 6 | 6
+Phnom Penh Crown | 6 | 6
+Kirivong Sok Sen Chey | 7 | 4
+Royal Cambodian Armed Forces | 6 | 0
