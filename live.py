@@ -68,10 +68,22 @@ def competition_of(t):
     return None
 
 
+def page_competition(page_html):
+    """The match's own competition, from its headings / title (not the site menu)."""
+    parts = re.findall(r"<h1[^>]*>(.*?)</h1>", page_html, flags=re.S | re.I)
+    parts += re.findall(r"<title[^>]*>(.*?)</title>", page_html, flags=re.S | re.I)
+    parts += re.findall(r"<h[2-3][^>]*>(.*?)</h[2-3]>", page_html, flags=re.S | re.I)
+    for p in parts:
+        c = competition_of(text_of(p))
+        if c:
+            return c
+    return None
+
+
 def parse_fixture(page_html):
     """Match page -> dict(comp, home, away, kickoff) or None."""
     t = text_of(page_html)
-    comp = competition_of(t)
+    comp = page_competition(page_html)
     if not comp:
         return None
     if re.search(r"Full[\s-]*time|\bFT\b", t, flags=re.I):
