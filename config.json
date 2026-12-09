@@ -1,50 +1,474 @@
 {
   "settings": {
-    "max_posts_per_run": 5,
+    "max_posts_per_run": 8,
     "max_age_hours": 36,
     "seconds_between_posts": 4,
-    "hashtags": ["#JayaXI"],
-    "footer": "ជ័យ XI | Jaya XI 🇰🇭 t.me/jayaxikh"
+    "hashtags": [
+      "#JayaXI"
+    ],
+    "footer": "ជ័យ XI | Jaya XI 🇰🇭 t.me/jayaxikh",
+    "block_sources": [
+      "transfermarkt",
+      "flashscore",
+      "sofascore",
+      "soccerway",
+      "besoccer",
+      "livescore",
+      "fotmob",
+      "futbol24",
+      "worldfootball.net",
+      "footystats",
+      "aiscore",
+      "365scores",
+      "thesportsdb",
+      "rsssf",
+      "wikipedia",
+      "oddschecker",
+      "soccer24",
+      "scoreaxis",
+      "footballdatabase",
+      "zerozero",
+      "fbref"
+    ],
+    "block_words": [
+      "odds",
+      "prediction",
+      "predictions",
+      "betting",
+      "tips",
+      "live stream",
+      "livestream",
+      "watch live",
+      "h2h",
+      "head to head",
+      "league table",
+      "standings",
+      "fixtures and results",
+      "live score",
+      "lineups and"
+    ]
+  },
+  "topics": {
+    "phnompenhcrown": {
+      "name": "Phnom Penh Crown",
+      "hashtag": "#PhnomPenhCrown",
+      "keywords": [
+        "Phnom Penh Crown",
+        "PPCFC",
+        "ភ្នំពេញក្រោន"
+      ],
+      "thread_id": 5
+    },
+    "boeungket": {
+      "name": "Boeung Ket",
+      "hashtag": "#BoeungKetFC",
+      "keywords": [
+        "Boeung Ket",
+        "Boeungket",
+        "បឹងកេត"
+      ],
+      "thread_id": 12
+    },
+    "svayrieng": {
+      "name": "PKR Svay Rieng",
+      "hashtag": "#SvayRiengFC",
+      "keywords": [
+        "Svay Rieng",
+        "Preah Khan Reach",
+        "ស្វាយរៀង",
+        "ព្រះខ័នរាជ"
+      ],
+      "thread_id": 6
+    },
+    "visakha": {
+      "name": "Visakha FC",
+      "hashtag": "#VisakhaFC",
+      "keywords": [
+        "Visakha FC",
+        "Visakha",
+        "វិសាខា"
+      ],
+      "thread_id": 7
+    },
+    "nagaworld": {
+      "name": "Nagaworld FC",
+      "hashtag": "#NagaworldFC",
+      "keywords": [
+        "Nagaworld",
+        "Naga World",
+        "ណាហ្គាវើល"
+      ],
+      "thread_id": 8
+    },
+    "isi": {
+      "name": "ISI Dangkor Senchey",
+      "hashtag": "#ISIFC",
+      "keywords": [
+        "ISI Dangkor",
+        "ISI FC",
+        "Dangkor Senchey",
+        "អាយអេសអាយ",
+        "ដង្កោសែនជ័យ"
+      ],
+      "thread_id": 9
+    },
+    "mkd": {
+      "name": "MoI Kampong Dewa",
+      "hashtag": "#MKD",
+      "keywords": [
+        "Kampong Dewa",
+        "Kompong Dewa",
+        "MOI Kampong",
+        "MKD FC",
+        "កំពង់ទេវតា"
+      ],
+      "thread_id": 11
+    },
+    "life": {
+      "name": "Life FC Sihanoukville",
+      "hashtag": "#LifeFC",
+      "keywords": [
+        "Life FC",
+        "Life Sihanoukville",
+        "ឡាយហ្វ៍"
+      ],
+      "thread_id": 13
+    },
+    "kirivong": {
+      "name": "Kirivong Sok Sen Chey",
+      "hashtag": "#KirivongFC",
+      "keywords": [
+        "Kirivong",
+        "គិរីវង្ស"
+      ],
+      "thread_id": 14
+    },
+    "army": {
+      "name": "Royal Cambodian Armed Forces",
+      "hashtag": "#ArmyFC",
+      "keywords": [
+        "Royal Cambodian Armed Forces",
+        "RCAF",
+        "Army FC",
+        "ក្រសួងការពារជាតិ"
+      ],
+      "thread_id": 15
+    },
+    "angkortiger": {
+      "name": "Angkor Tiger",
+      "hashtag": "#AngkorTiger",
+      "keywords": [
+        "Angkor Tiger",
+        "អង្គរថាយហ្គឺ"
+      ],
+      "thread_id": 16
+    }
   },
   "feeds": [
     {
-      "label": "Google News (English)",
-      "url": "https://news.google.com/rss/search?q=%22Cambodian+Premier+League%22+OR+%22Cambodia+national+football%22+OR+%22Cambodian+footballer%22&hl=en-US&gl=US&ceid=US:en",
+      "label": "Google News – Cambodian Premier League",
+      "url": "https://news.google.com/rss/search?q=%22Cambodian+Premier+League%22+OR+%22Cambodia+Premier+League%22+OR+%22CPL+Cambodia%22&hl=en-US&gl=US&ceid=US:en",
       "emoji": "🇰🇭",
-      "hashtags": ["#CPL", "#CambodianFootball"]
+      "hashtags": [
+        "#CPL"
+      ]
     },
     {
-      "label": "Google News (ខ្មែរ)",
+      "label": "Google News – Cambodia national team",
+      "url": "https://news.google.com/rss/search?q=Cambodia+football+%28%22national+team%22+OR+AFF+OR+%22Asian+Cup%22+OR+%22World+Cup%22+OR+%22Angkor+Warriors%22+OR+SEA+Games%29&hl=en-US&gl=US&ceid=US:en",
+      "emoji": "🇰🇭",
+      "hashtags": [
+        "#Cambodia",
+        "#NationalTeam"
+      ],
+      "must_mention": [
+        "Cambodia",
+        "Cambodian",
+        "Khmer",
+        "Phnom Penh",
+        "កម្ពុជា",
+        "ខ្មែរ"
+      ]
+    },
+    {
+      "label": "Google News – Cambodian players & awards",
+      "url": "https://news.google.com/rss/search?q=%22Cambodian+footballer%22+OR+%22Cambodian+striker%22+OR+%22Cambodian+midfielder%22+OR+%22Cambodian+defender%22+OR+%22Cambodian+goalkeeper%22+OR+%28Cambodia+football+award%29&hl=en-US&gl=US&ceid=US:en",
+      "emoji": "🌟",
+      "hashtags": [
+        "#CambodianPlayers"
+      ],
+      "must_mention": [
+        "Cambodia",
+        "Cambodian",
+        "Khmer",
+        "Phnom Penh",
+        "កម្ពុជា",
+        "ខ្មែរ"
+      ]
+    },
+    {
+      "label": "Google News – Cambodia in ASEAN & AFC club football",
+      "url": "https://news.google.com/rss/search?q=Cambodia+football+%28ASEAN+Club+Championship+OR+%22AFC+Challenge+League%22+OR+%22Shopee+Cup%22+OR+%22Hun+Sen+Cup%22%29&hl=en-US&gl=US&ceid=US:en",
+      "emoji": "🌏",
+      "hashtags": [
+        "#ASEANFootball"
+      ],
+      "must_mention": [
+        "Cambodia",
+        "Cambodian",
+        "Khmer",
+        "Phnom Penh",
+        "កម្ពុជា",
+        "ខ្មែរ",
+        "Hun Sen Cup",
+        "Svay Rieng",
+        "Phnom Penh Crown",
+        "Visakha",
+        "Boeung Ket",
+        "Nagaworld",
+        "Angkor Tiger"
+      ]
+    },
+    {
+      "label": "Google News – បាល់ទាត់កម្ពុជា",
       "url": "https://news.google.com/rss/search?q=%E1%9E%94%E1%9E%B6%E1%9E%9B%E1%9F%8B%E1%9E%91%E1%9E%B6%E1%9E%8F%E1%9F%8B+%E1%9E%80%E1%9E%98%E1%9F%92%E1%9E%96%E1%9E%BB%E1%9E%87%E1%9E%B6&hl=km&gl=KH&ceid=KH:km",
       "emoji": "⚽",
-      "hashtags": ["#បាល់ទាត់ខ្មែរ"]
+      "hashtags": [
+        "#បាល់ទាត់ខ្មែរ"
+      ]
     },
     {
-      "label": "Google News (Cambodia in ASEAN football)",
-      "url": "https://news.google.com/rss/search?q=Cambodia+football+(AFF+OR+ASEAN+OR+AFC+OR+%22World+Cup%22)&hl=en-US&gl=US&ceid=US:en",
-      "emoji": "🌏",
-      "keywords": ["Cambodia", "Cambodian", "Kingdom"],
-      "hashtags": ["#Cambodia", "#ASEANFootball"]
+      "label": "Google News – ខេមបូឌានព្រីមៀរលីគ",
+      "url": "https://news.google.com/rss/search?q=%E1%9E%81%E1%9F%81%E1%9E%98%E1%9E%94%E1%9E%BC%E1%9E%8C%E1%9E%B6%E1%9E%93%E1%9E%96%E1%9F%92%E1%9E%9A%E1%9E%B8%E1%9E%98%E1%9F%80%E1%9E%9A%E1%9E%9B%E1%9E%B8%E1%9E%82+OR+%22%E1%9E%80%E1%9F%92%E1%9E%9A%E1%9E%BB%E1%9E%98%E1%9E%87%E1%9E%98%E1%9F%92%E1%9E%9A%E1%9E%BE%E1%9E%9F%E1%9E%87%E1%9E%B6%E1%9E%8F%E1%9E%B7%E1%9E%80%E1%9E%98%E1%9F%92%E1%9E%96%E1%9E%BB%E1%9E%87%E1%9E%B6%22&hl=km&gl=KH&ceid=KH:km",
+      "emoji": "🇰🇭",
+      "hashtags": [
+        "#បាល់ទាត់ខ្មែរ"
+      ]
+    },
+    {
+      "label": "Google News – Phnom Penh Crown",
+      "url": "https://news.google.com/rss/search?q=%22Phnom+Penh+Crown%22&hl=en-US&gl=US&ceid=US:en",
+      "topic": "phnompenhcrown",
+      "emoji": "⚽",
+      "must_mention": [
+        "Phnom Penh Crown",
+        "PPCFC",
+        "ភ្នំពេញក្រោន"
+      ]
+    },
+    {
+      "label": "Google News – Boeung Ket",
+      "url": "https://news.google.com/rss/search?q=%22Boeung+Ket%22+football&hl=en-US&gl=US&ceid=US:en",
+      "topic": "boeungket",
+      "emoji": "⚽",
+      "must_mention": [
+        "Boeung Ket",
+        "Boeungket",
+        "បឹងកេត"
+      ]
+    },
+    {
+      "label": "Google News – PKR Svay Rieng",
+      "url": "https://news.google.com/rss/search?q=%22Svay+Rieng%22+football&hl=en-US&gl=US&ceid=US:en",
+      "topic": "svayrieng",
+      "emoji": "⚽",
+      "must_mention": [
+        "Svay Rieng",
+        "Preah Khan Reach",
+        "ស្វាយរៀង",
+        "ព្រះខ័នរាជ"
+      ]
+    },
+    {
+      "label": "Google News – Visakha FC",
+      "url": "https://news.google.com/rss/search?q=%22Visakha+FC%22&hl=en-US&gl=US&ceid=US:en",
+      "topic": "visakha",
+      "emoji": "⚽",
+      "must_mention": [
+        "Visakha FC",
+        "Visakha",
+        "វិសាខា"
+      ]
+    },
+    {
+      "label": "Google News – Nagaworld FC",
+      "url": "https://news.google.com/rss/search?q=%22Nagaworld+FC%22+OR+%22Nagaworld%22+football+Cambodia&hl=en-US&gl=US&ceid=US:en",
+      "topic": "nagaworld",
+      "emoji": "⚽",
+      "must_mention": [
+        "Nagaworld",
+        "Naga World",
+        "ណាហ្គាវើល"
+      ]
+    },
+    {
+      "label": "Google News – ISI Dangkor Senchey",
+      "url": "https://news.google.com/rss/search?q=%22ISI+Dangkor+Senchey%22&hl=en-US&gl=US&ceid=US:en",
+      "topic": "isi",
+      "emoji": "⚽",
+      "must_mention": [
+        "ISI Dangkor",
+        "ISI FC",
+        "Dangkor Senchey",
+        "អាយអេសអាយ",
+        "ដង្កោសែនជ័យ"
+      ]
+    },
+    {
+      "label": "Google News – MoI Kampong Dewa",
+      "url": "https://news.google.com/rss/search?q=%22Kampong+Dewa%22+OR+%22Kompong+Dewa%22&hl=en-US&gl=US&ceid=US:en",
+      "topic": "mkd",
+      "emoji": "⚽",
+      "must_mention": [
+        "Kampong Dewa",
+        "Kompong Dewa",
+        "MOI Kampong",
+        "MKD FC",
+        "កំពង់ទេវតា"
+      ]
+    },
+    {
+      "label": "Google News – Life FC Sihanoukville",
+      "url": "https://news.google.com/rss/search?q=%22Life+FC%22+Sihanoukville&hl=en-US&gl=US&ceid=US:en",
+      "topic": "life",
+      "emoji": "⚽",
+      "must_mention": [
+        "Life FC",
+        "Life Sihanoukville",
+        "ឡាយហ្វ៍"
+      ]
+    },
+    {
+      "label": "Google News – Kirivong Sok Sen Chey",
+      "url": "https://news.google.com/rss/search?q=%22Kirivong+Sok+Sen+Chey%22&hl=en-US&gl=US&ceid=US:en",
+      "topic": "kirivong",
+      "emoji": "⚽",
+      "must_mention": [
+        "Kirivong",
+        "គិរីវង្ស"
+      ]
+    },
+    {
+      "label": "Google News – Royal Cambodian Armed Forces",
+      "url": "https://news.google.com/rss/search?q=%22Royal+Cambodian+Armed+Forces%22+football+OR+%22RCAF+FC%22&hl=en-US&gl=US&ceid=US:en",
+      "topic": "army",
+      "emoji": "⚽",
+      "must_mention": [
+        "Royal Cambodian Armed Forces",
+        "RCAF",
+        "Army FC",
+        "ក្រសួងការពារជាតិ"
+      ]
+    },
+    {
+      "label": "Google News – Angkor Tiger",
+      "url": "https://news.google.com/rss/search?q=%22Angkor+Tiger%22+football&hl=en-US&gl=US&ceid=US:en",
+      "topic": "angkortiger",
+      "emoji": "⚽",
+      "must_mention": [
+        "Angkor Tiger",
+        "អង្គរថាយហ្គឺ"
+      ]
+    },
+    {
+      "label": "CPL official (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "type": "social",
+      "emoji": "📸",
+      "hashtags": [
+        "#CPL"
+      ]
+    },
+    {
+      "label": "Cambodia national team / FFC official (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "type": "social",
+      "emoji": "📸",
+      "hashtags": [
+        "#Cambodia"
+      ]
     },
     {
       "label": "Phnom Penh Crown (Instagram)",
       "url": "PASTE_RSS_APP_FEED_URL_HERE",
-      "emoji": "📸",
-      "hashtags": ["#PhnomPenhCrown"],
-      "enabled": false
+      "type": "social",
+      "topic": "phnompenhcrown",
+      "emoji": "📸"
     },
     {
-      "label": "Player name (Instagram)",
+      "label": "Boeung Ket (Instagram)",
       "url": "PASTE_RSS_APP_FEED_URL_HERE",
-      "emoji": "🌟",
-      "hashtags": ["#CambodianPlayers"],
-      "enabled": false
+      "type": "social",
+      "topic": "boeungket",
+      "emoji": "📸"
     },
     {
-      "label": "Club YouTube channel",
+      "label": "PKR Svay Rieng (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "type": "social",
+      "topic": "svayrieng",
+      "emoji": "📸"
+    },
+    {
+      "label": "Visakha FC (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "type": "social",
+      "topic": "visakha",
+      "emoji": "📸"
+    },
+    {
+      "label": "Nagaworld FC (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "type": "social",
+      "topic": "nagaworld",
+      "emoji": "📸"
+    },
+    {
+      "label": "ISI Dangkor Senchey (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "type": "social",
+      "topic": "isi",
+      "emoji": "📸"
+    },
+    {
+      "label": "MoI Kampong Dewa (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "type": "social",
+      "topic": "mkd",
+      "emoji": "📸"
+    },
+    {
+      "label": "Life FC Sihanoukville (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "type": "social",
+      "topic": "life",
+      "emoji": "📸"
+    },
+    {
+      "label": "Kirivong Sok Sen Chey (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "type": "social",
+      "topic": "kirivong",
+      "emoji": "📸"
+    },
+    {
+      "label": "Royal Cambodian Armed Forces (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "type": "social",
+      "topic": "army",
+      "emoji": "📸"
+    },
+    {
+      "label": "Angkor Tiger (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "type": "social",
+      "topic": "angkortiger",
+      "emoji": "📸"
+    },
+    {
+      "label": "YouTube channel (example)",
       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=PASTE_CHANNEL_ID",
       "emoji": "🎬",
-      "hashtags": ["#CPL"],
       "enabled": false
     }
   ]
