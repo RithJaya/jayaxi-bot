@@ -1,0 +1,51 @@
+{
+  "settings": {
+    "max_posts_per_run": 5,
+    "max_age_hours": 36,
+    "seconds_between_posts": 4,
+    "hashtags": ["#JayaXI"],
+    "footer": "ជ័យ XI | Jaya XI 🇰🇭 t.me/jayaxikh"
+  },
+  "feeds": [
+    {
+      "label": "Google News (English)",
+      "url": "https://news.google.com/rss/search?q=%22Cambodian+Premier+League%22+OR+%22Cambodia+national+football%22+OR+%22Cambodian+footballer%22&hl=en-US&gl=US&ceid=US:en",
+      "emoji": "🇰🇭",
+      "hashtags": ["#CPL", "#CambodianFootball"]
+    },
+    {
+      "label": "Google News (ខ្មែរ)",
+      "url": "https://news.google.com/rss/search?q=%E1%9E%94%E1%9E%B6%E1%9E%9B%E1%9F%8B%E1%9E%91%E1%9E%B6%E1%9E%8F%E1%9F%8B+%E1%9E%80%E1%9E%98%E1%9F%92%E1%9E%96%E1%9E%BB%E1%9E%87%E1%9E%B6&hl=km&gl=KH&ceid=KH:km",
+      "emoji": "⚽",
+      "hashtags": ["#បាល់ទាត់ខ្មែរ"]
+    },
+    {
+      "label": "Google News (Cambodia in ASEAN football)",
+      "url": "https://news.google.com/rss/search?q=Cambodia+football+(AFF+OR+ASEAN+OR+AFC+OR+%22World+Cup%22)&hl=en-US&gl=US&ceid=US:en",
+      "emoji": "🌏",
+      "keywords": ["Cambodia", "Cambodian", "Kingdom"],
+      "hashtags": ["#Cambodia", "#ASEANFootball"]
+    },
+    {
+      "label": "Phnom Penh Crown (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "emoji": "📸",
+      "hashtags": ["#PhnomPenhCrown"],
+      "enabled": false
+    },
+    {
+      "label": "Player name (Instagram)",
+      "url": "PASTE_RSS_APP_FEED_URL_HERE",
+      "emoji": "🌟",
+      "hashtags": ["#CambodianPlayers"],
+      "enabled": false
+    },
+    {
+      "label": "Club YouTube channel",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=PASTE_CHANNEL_ID",
+      "emoji": "🎬",
+      "hashtags": ["#CPL"],
+      "enabled": false
+    }
+  ]
+}
