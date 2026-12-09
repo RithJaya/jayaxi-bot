@@ -244,10 +244,10 @@ class Intro:
 
     def __init__(self, data):
         self.mark = wordmark(200)
-        self.km = None
-        if KHMER:
-            self.km = layer(W, 140)
-            ImageDraw.Draw(self.km).text((W // 2, 10), "ជ័យ XI", font=font(KHMER, 96), fill=GOLD, anchor="mt")
+        # page name under the big wordmark (same as the YouTube channel)
+        self.km = layer(W, 140)
+        ImageDraw.Draw(self.km).text((W // 2, 20), data.get("PAGE_NAME", "Jaya XI"),
+                                     font=font(LATIN_BOLD, 84), fill=GOLD, anchor="mt")
         self.label = layer(W, 60)
         ImageDraw.Draw(self.label).text((W // 2, 0), "CAMBODIAN FOOTBALL", font=font(LATIN_BOLD, 40),
                                         fill=MUTED, anchor="mt")
@@ -454,6 +454,8 @@ def render(data, out_path, preview=False):
         sys.exit("ffmpeg failed")
     logos = sorted(c for _, c, _, _ in CLUBS if find_logo(c) is not None)
     print(f"Made {out_path}  ({total:.1f}s, {fi} frames)")
+    from PIL import features
+    print(f"  Khmer shaping (raqm): {features.check('raqm')}")
     print(f"  Khmer font: {KHMER or 'none'} | music: {music or 'none (silent)'} | logos: {', '.join(logos) or 'none'}")
 
 
