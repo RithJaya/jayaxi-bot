@@ -98,38 +98,67 @@ def club_of(text):
 
 # ---------- reading the official site ----------
 
-def read_results():
-    """Latest Premier League results from the homepage, with their week number."""
-    page = get(SITE + "/")
-    cards = re.findall(r'<a\b[^>]*href="([^"]*/match/(\d+))"[^>]*>(.*?)</a>', page, flags=re.S | re.I)
-    results, seen = [], set()
-    for href, mid, inner in cards:
-        if mid in seen:
+def parse_match(page_html):
+    """One match page -> dict, or None if it isn't a finished Premier League match."""
+    t = text_of(page_html)
+    info = {
+        "premier": bool(re.search(r"Premier League", t, flags=re.I)),
+        "week": None, "home": None, "away": None, "score": None,
+    }
+    w = re.search(r"Week\s*(\d+)", t, flags=re.I)
+    if w:
+        info["week"] = int(w.group(1))
+    s = re.search(r"Premier League\s*(20\d\d\s*/\s*\d\d)", t, flags=re.I)
+    info["season"] = s.group(1).replace(" ", "") if s else None
+    # final score: the first "a:b" or "a - b" after Full-time / FT (kick-off times come after "Kick-off")
+    m = re.search(r"(?:Full[\s-]*time|\bFT\b|Final)\D{0,40}?(\d{1,2})\s*[:\-–]\s*(\d{1,2})(?!\d)", t, flags=re.I)
+    if m:
+        info["score"] = f"{m.group(1)}-{m.group(2)}"
+    # team names: headings first, then the text around "Home" / "Away"
+    heads = [club_of(text_of(h)) for h in re.findall(r"<h[1-4][^>]*>(.*?)</h[1-4]>", page_html, flags=re.S | re.I)]
+    heads = [h for h in heads if h]
+    teams = list(dict.fromkeys(heads))
+    if len(teams) < 2:
+        hm = re.search(r"\bHome\b(.{0,120}?)(?:Full|FT|Kick|\d{1,2}\s*[:\-–]\s*\d)", t, flags=re.I)
+        am = re.search(r"\bAway\b(.{0,120})", t, flags=re.I)
+        teams = [club_of(hm.group(1)) if hm else None, club_of(am.group(1)) if am else None]
+    if len(teams) >= 2 and teams[0] and teams[1] and teams[0] != teams[1]:
+        info["home"], info["away"] = teams[0], teams[1]
+    return info
+
+
+def read_results(state):
+    """Finished Premier League matches, read from each official match page.
+    Match ids come from the homepage, plus a scan of the ids after the last full week."""
+    ids = set()
+    try:
+        page = get(SITE + "/")
+        found = re.findall(r"match(?:/|\\/|%2F)+(\d{2,6})", page)
+        ids.update(int(x) for x in found)
+        print(f"[site] homepage: {len(page)} characters, {len(set(found))} match links")
+        if not found:
+            title = re.search(r"<title[^>]*>(.*?)</title>", page, flags=re.S | re.I)
+            print(f"[site] homepage title: {text_of(title.group(1)) if title else '?'}")
+            print(f"[site] homepage starts: {text_of(page)[:200]!r}")
+    except Exception as e:
+        print(f"[site] homepage error: {e}")
+    start = int(state.get("scan_from", 960))
+    ids.update(range(start, start + 16))
+
+    results, season = [], None
+    for mid in sorted(ids):
+        try:
+            info = parse_match(get(f"{SITE}/match/{mid}"))
+        except Exception as e:
+            print(f"[match {mid}] {str(e)[:80]}")
             continue
-        seen.add(mid)
-        t = text_of(inner)
-        m = re.search(r"(?<!\d)(\d{1,2})\s*[-–]\s*(\d{1,2})(?!\d)", t)   # a score, not a kick-off time
-        if not m:
-            continue                                                     # fixture, not played yet
-        home_txt = t[: m.start()]
-        away_txt = re.sub(r"^\s*[A-Za-z]{3},?\s*\d{1,2}\s+[A-Za-z]{3}\.?\s*", "", t[m.end():])
-        home, away = club_of(home_txt), club_of(away_txt)
-        if not home or not away or home == away:
-            continue                                                     # League 2 or unreadable
-        results.append({"id": int(mid), "home": home, "away": away,
-                        "score": f"{m.group(1)}-{m.group(2)}"})
-    # week number + competition from each match page
-    season = None
-    for r in results:
-        p = text_of(get(f"{SITE}/match/{r['id']}"))
-        w = re.search(r"Week\s*(\d+)", p, flags=re.I)
-        r["week"] = int(w.group(1)) if w else None
-        r["premier"] = bool(re.search(r"Premier League", p, flags=re.I))
-        s = re.search(r"Premier League\s*(20\d\d\s*/\s*\d\d)", p, flags=re.I)
-        if s and not season:
-            season = s.group(1).replace(" ", "")
-        time.sleep(0.5)
-    results = [r for r in results if r["premier"] and r["week"]]
+        if info["premier"] and info["home"] and info["away"]:
+            print(f"[match {mid}] week {info['week']}: {info['home']} {info['score'] or 'vs'} {info['away']}")
+        if info["premier"] and info["week"] and info["home"] and info["away"] and info["score"]:
+            results.append({"id": mid, "home": info["home"], "away": info["away"],
+                            "score": info["score"], "week": info["week"]})
+            season = season or info.get("season")
+        time.sleep(0.3)
     return results, season
 
 
@@ -228,6 +257,12 @@ def handle_answers(state):
     group = os.environ.get("TELEGRAM_CHAT_ID", "")
     updates = tg("getUpdates", {"offset": state["tg_offset"], "timeout": 0,
                                 "allowed_updates": ["callback_query"]})
+    try:
+        hook = tg("getWebhookInfo")
+        print(f"[telegram] {len(updates)} new update(s); webhook={'set' if hook.get('url') else 'none'}, "
+              f"waiting={hook.get('pending_update_count', 0)}")
+    except Exception as e:
+        print(f"[telegram] webhook check failed: {e}")
     for u in updates:
         state["tg_offset"] = u["update_id"] + 1
         cq = u.get("callback_query")
@@ -283,17 +318,19 @@ def plan():
     elif event == "workflow_dispatch" or time.time() - state["last_fetch"] > FETCH_EVERY_HOURS * 3600:
         state["last_fetch"] = int(time.time())
         try:
-            results, season = read_results()
+            results, season = read_results(state)
             weeks = sorted({r["week"] for r in results}, reverse=True)
             print(f"[site] {len(results)} Premier League results, weeks {weeks}")
             done = [w for w in weeks if sum(r["week"] == w for r in results) >= MATCHES_PER_WEEK]
             latest = done[0] if done else None
-            if latest and (latest > state["last_week_done"] or event == "workflow_dispatch"):
+            if latest and latest > state["last_week_done"]:
                 table = read_table()
                 if len(table) < len(CLUBS):
-                    print(f"[site] standings incomplete ({len(table)} clubs) -> try later")
+                    print(f"[site] standings incomplete ({len(table)} clubs: {[r[0] for r in table]}) -> try later")
                 else:
-                    write_week(latest, season, [r for r in results if r["week"] == latest], table)
+                    week_results = [r for r in results if r["week"] == latest]
+                    write_week(latest, season, week_results, table)
+                    state["scan_from"] = max(r["id"] for r in week_results) - 2
                     state["building_week"] = latest
                     build = "yes"
                     print(f"[site] week {latest} complete -> making the video")
@@ -326,9 +363,10 @@ def send():
     }, files={"video": VIDEO_PATH})
     state["pending"][pid] = {"file_id": msg["video"]["file_id"], "title": title,
                              "subtitle": subtitle, "at": int(time.time())}
-    if state.pop("building_week", None):
-        state["last_week_done"] = max(state["last_week_done"],
-                                      int(re.search(r"\d+", subtitle).group()) if re.search(r"\d+", subtitle) else 0)
+    state.pop("building_week", None)
+    wk = re.search(r"\d+", subtitle)              # don't ask again about this week later
+    if wk:
+        state["last_week_done"] = max(state["last_week_done"], int(wk.group()))
     save_state(state)
     print(f"Sent to admin for approval: {subtitle}")
 
