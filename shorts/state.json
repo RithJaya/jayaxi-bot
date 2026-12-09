@@ -1,6 +1,6 @@
 {
- "last_week_done": 0,
- "last_fetch": 1796821173,
+ "last_week_done": 10,
+ "last_fetch": 1796828209,
  "tg_offset": 194702195,
  "pending": {
   "5255b4f5": {
@@ -8,6 +8,13 @@
    "title": "CPL 2026/27",
    "subtitle": "Week 10 Results",
    "at": 1796809558
+  },
+  "216e2b89": {
+   "file_id": "BAACAgUAAxkDAAMFaxlscqPKKW-A0URqMIt3mDYOiJUAAtAnAAJfAclUfZY3I7jM8PU9BA",
+   "title": "CPL 2026/27",
+   "subtitle": "Week 10 Results",
+   "at": 1796828275
   }
- }
+ },
+ "scan_from": 967
 }

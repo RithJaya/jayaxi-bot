@@ -4,11 +4,11 @@ SUBTITLE: Week 10 Results
 SUBTITLE_KM: លទ្ធផលសប្តាហ៍ទី១០
 
 [results]
+Nagaworld | 1-2 | Visakha
 Svay Rieng | 2-0 | Life FC
 Phnom Penh Crown | 2-1 | ISI Dangkor
 Boeung Ket | 1-3 | Kampong Dewa
 RCAF | 1-0 | Kirivong
-Nagaworld | 1-2 | Visakha
 
 [table]
 Svay Rieng | 8 | 20
