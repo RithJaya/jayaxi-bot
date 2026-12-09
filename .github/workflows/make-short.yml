@@ -1,14 +1,27 @@
 name: Make YouTube Short
 
 on:
-  workflow_dispatch: {}
+  schedule:
+    - cron: "*/15 * * * *"      # checks your Yes/No answers; looks at cpl-cambodia.com every 3 hours
+  workflow_dispatch: {}          # "Run workflow" button: make this week's video now
   push:
     paths:
-      - "shorts/week.txt"
+      - "shorts/week.txt"        # you edited week.txt by hand -> make that video
+
+permissions:
+  contents: write
+
+concurrency:
+  group: make-short
+  cancel-in-progress: false
 
 jobs:
   short:
     runs-on: ubuntu-latest
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_ADMIN_ID: ${{ secrets.TELEGRAM_ADMIN_ID }}
     steps:
       - uses: actions/checkout@v4
 
@@ -16,20 +29,32 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install tools and Khmer font
+      - run: pip install -q pillow
+
+      - name: Check answers and the official site
+        id: plan
+        run: python shorts/auto_short.py plan
+
+      - name: Install video tools and Khmer font
+        if: steps.plan.outputs.build == 'yes'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-inter > /dev/null
-          pip install -q pillow
           if ! fc-list :lang=km | grep -q .; then
             mkdir -p shorts/fonts
             curl -sSfL -o shorts/fonts/NotoSansKhmer.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskhmer/NotoSansKhmer%5Bwdth,wght%5D.ttf" || true
           fi
 
       - name: Make the video
+        if: steps.plan.outputs.build == 'yes'
         run: python shorts/make_short.py
 
-      - name: Save video
+      - name: Ask admin Yes or No
+        if: steps.plan.outputs.build == 'yes'
+        run: python shorts/auto_short.py send
+
+      - name: Save video (download from this run's page)
+        if: steps.plan.outputs.build == 'yes'
         uses: actions/upload-artifact@v4
         with:
           name: jayaxi-short
@@ -37,11 +62,12 @@ jobs:
             shorts/out/jayaxi_short.mp4
             shorts/out/thumbnail.png
 
-      - name: Send video to Telegram
-        env:
-          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          ADMIN: ${{ secrets.TELEGRAM_ADMIN_ID }}
-          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Save state
+        if: always()
         run: |
-          TARGET="${ADMIN:-$CHAT}"
-          curl -sS "https://api.telegram.org/bot${TOKEN}/sendVideo" --form-string "chat_id=${TARGET}" --form-string "caption=Jaya XI weekly Short #JayaXI #CPL" --form-string "supports_streaming=true" -F "video=@shorts/out/jayaxi_short.mp4"
+          git config user.name "cpl-bot"
+          git config user.email "cpl-bot@users.noreply.github.com"
+          git add shorts/state.json shorts/week.txt
+          git diff --cached --quiet || git commit -q -m "Short: update state"
+          git pull --rebase -q || true
+          git push -q || true
