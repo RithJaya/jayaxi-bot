@@ -101,8 +101,11 @@ def club_of(text):
 def parse_match(page_html):
     """One match page -> dict, or None if it isn't a finished Premier League match."""
     t = text_of(page_html)
+    heads = re.findall(r"<(?:h1|title)[^>]*>(.*?)</(?:h1|title)>", page_html, flags=re.S | re.I)
+    comp_text = " ".join(text_of(h) for h in heads)
     info = {
-        "premier": bool(re.search(r"Premier League", t, flags=re.I)),
+        "premier": bool(re.search(r"Premier League", comp_text, flags=re.I))
+                   and not re.search(r"League\s*2(?!\d)|Hun Sen Cup", comp_text, flags=re.I),
         "week": None, "home": None, "away": None, "score": None,
     }
     w = re.search(r"Week\s*(\d+)", t, flags=re.I)
