@@ -15,6 +15,7 @@ the video is made in English only.
 import glob
 import math
 import os
+import re
 import subprocess
 import sys
 
@@ -186,13 +187,34 @@ _logo_cache = {}
 
 
 def find_logo(code):
-    """shorts/logos/PPC.png (or .webp/.jpg) - the club's real logo, if you added one."""
+    """shorts/logos/PPC.png - any case, any image type (png, jpg, webp, jfif...),
+    and also names like "PPC.png.png" or "ppc logo.jpg"."""
     if code not in _logo_cache:
-        hits = [p for ext in ("png", "webp", "jpg", "jpeg")
-                for p in glob.glob(os.path.join(LOGO_DIR, f"{code}.{ext}")) +
-                glob.glob(os.path.join(LOGO_DIR, f"{code.lower()}.{ext}"))]
-        _logo_cache[code] = Image.open(hits[0]).convert("RGBA") if hits else None
+        _logo_cache[code] = None
+        if os.path.isdir(LOGO_DIR):
+            for fn in sorted(os.listdir(LOGO_DIR)):
+                stem = re.split(r"[ ._\-]", fn.strip())[0].upper()
+                if stem != code.upper() or fn.lower().endswith(".txt"):
+                    continue
+                try:
+                    _logo_cache[code] = Image.open(os.path.join(LOGO_DIR, fn)).convert("RGBA")
+                    break
+                except Exception as e:
+                    print(f"  [logo] can't open {fn}: {e}")
     return _logo_cache[code]
+
+
+def report_logos():
+    if not os.path.isdir(LOGO_DIR):
+        print("  [logo] folder shorts/logos not found")
+        return
+    files = [f for f in sorted(os.listdir(LOGO_DIR)) if not f.lower().endswith(".txt")]
+    codes = {c for _, c, _, _ in CLUBS}
+    print(f"  [logo] files in shorts/logos: {files or 'none'}")
+    for f in files:
+        stem = re.split(r"[ ._\-]", f.strip())[0].upper()
+        if stem not in codes:
+            print(f"  [logo] '{f}' does not match any club code {sorted(codes)}")
 
 
 def badge(code, color, r):
@@ -201,7 +223,7 @@ def badge(code, color, r):
     logo = find_logo(code)
     if logo is not None:
         d.ellipse([4, 4, 4 + 2 * r, 4 + 2 * r], fill=WHITE, outline=color, width=max(3, r // 12))
-        box = int(r * 1.5)                              # logo fits inside the circle
+        box = int(r * 1.62)                             # logo fits inside the circle
         lg = logo.copy()
         lg.thumbnail((box, box), Image.LANCZOS)
         img.alpha_composite(lg, (4 + r - lg.width // 2, 4 + r - lg.height // 2))
@@ -294,7 +316,7 @@ class Results:
             hg, ag = [int(x) for x in score.replace("–", "-").split("-")]
         except ValueError:
             hg = ag = None
-        r = 50 if self.card_h >= 230 else 42
+        r = 60 if self.card_h >= 230 else 50
         cy = r + 22
         for cx, code, col in [(200, hc, hcol), (780, ac, acol)]:
             b = badge(code, col, r)
@@ -342,9 +364,9 @@ class Table:
         disp, code, col = club_info(name)
         mid = h // 2
         d.text((55, mid), str(i + 1), font=font(LATIN_BLACK, int(h * 0.48)), fill=txt, anchor="mm")
-        b = badge(code, col, int(h * 0.34))
+        b = badge(code, col, int(h * 0.40))
         img.alpha_composite(b, (110, mid - b.height // 2))
-        d.text((200, mid), disp, font=fit(LATIN_BOLD, disp, int(h * 0.42), 520), fill=txt, anchor="lm")
+        d.text((210, mid), disp, font=fit(LATIN_BOLD, disp, int(h * 0.42), 510), fill=txt, anchor="lm")
         d.text((790, mid), played, font=font(LATIN_BOLD, int(h * 0.42)), fill=txt, anchor="mm")
         d.text((910, mid), pts, font=font(LATIN_BLACK, int(h * 0.5)), fill=txt, anchor="mm")
         return img
@@ -452,6 +474,7 @@ def render(data, out_path, preview=False):
     proc.stdin.close()
     if proc.wait() != 0:
         sys.exit("ffmpeg failed")
+    report_logos()
     logos = sorted(c for _, c, _, _ in CLUBS if find_logo(c) is not None)
     print(f"Made {out_path}  ({total:.1f}s, {fi} frames)")
     from PIL import features
