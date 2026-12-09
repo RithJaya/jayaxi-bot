@@ -70,3 +70,21 @@ To find a channel's ID, open the channel, then **About → Share → Copy channe
 python bot.py --dry-run
 ```
 This prints what it would post without sending anything.
+
+---
+
+## Club topics (group with topics)
+Each club has a `thread_id` in `config.json` → `topics`. To find it, right-click a topic in Telegram → **Copy link**.
+The link looks like `https://t.me/kpltalk/15` — the last number (`15`) is the `thread_id`.
+News that mentions no club goes to **# General**. A wrong id also falls back to General, so nothing is lost.
+
+## Instagram / Facebook pages of clubs
+In `config.json`, every club has an `(Instagram)` entry. Make a feed on rss.app (Instagram **or** Facebook page),
+paste its URL over `PASTE_RSS_APP_FEED_URL_HERE`, and those posts go straight into that club's topic.
+
+## Weekly YouTube Short
+1. Open `shorts/week.txt` on GitHub, click ✏️, type this week's results and table, then **Commit changes**.
+2. The **Make YouTube Short** workflow starts by itself (or run it from the Actions tab).
+3. After ~2 minutes the video arrives in Telegram. It goes to `TELEGRAM_ADMIN_ID` (your own user id from
+   @userinfobot — add it as a secret) or, if that secret is missing, to the group.
+4. Save it on your phone and upload it in the YouTube app as a Short. You can add music there.
