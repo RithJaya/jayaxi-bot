@@ -1,24 +1,24 @@
 # Made automatically from cpl-cambodia.com - you can still edit and commit by hand.
 TITLE: CPL 2026/27
-SUBTITLE: Week 10 Results
-SUBTITLE_KM: លទ្ធផលសប្តាហ៍ទី១០
+SUBTITLE: Week 11 Results
+SUBTITLE_KM: លទ្ធផលសប្តាហ៍ទី១១
 
 [results]
-Nagaworld | 1-2 | Visakha
-Svay Rieng | 2-0 | Life FC
-Phnom Penh Crown | 2-1 | ISI Dangkor
-Boeung Ket | 1-3 | Kampong Dewa
-RCAF | 1-0 | Kirivong
+Life FC | 2-0 | Angkor Tiger
+Phnom Penh Crown | 1-3 | Visakha
+Svay Rieng | 1-1 | Kampong Dewa
+RCAF | 0-3 | ISI Dangkor
+Kirivong | 1-0 | Boeung Ket
 
 [table]
-Svay Rieng | 8 | 20
-Visakha | 9 | 20
-Kampong Dewa | 9 | 19
+Visakha | 10 | 23
+Svay Rieng | 9 | 21
+Kampong Dewa | 10 | 20
 Nagaworld | 10 | 17
-Angkor Tiger | 9 | 14
-Boeung Ket | 9 | 11
-Life FC | 9 | 10
-Phnom Penh Crown | 8 | 10
-ISI Dangkor | 9 | 6
-Kirivong | 9 | 5
-RCAF | 9 | 3
+Angkor Tiger | 10 | 14
+Life FC | 10 | 13
+Boeung Ket | 10 | 11
+Phnom Penh Crown | 9 | 10
+ISI Dangkor | 10 | 9
+Kirivong | 10 | 8
+RCAF | 10 | 3
