@@ -291,6 +291,73 @@ def telegram_items(feed):
     return items
 
 
+# ---------- Google Sheet (the owner edits sources there, no code changes) ----------
+
+def sheet_rows(sheet_id, tab):
+    """Rows of one tab of a Google Sheet shared as 'Anyone with the link: Viewer'."""
+    import csv, io, urllib.parse
+    url = (f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&headers=1"
+           f"&sheet={urllib.parse.quote(tab)}")
+    raw = fetch(url)
+    text = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+    if text.lstrip().startswith("<"):
+        raise RuntimeError("sheet is not shared as 'Anyone with the link' (got a sign-in page)")
+    rows = list(csv.reader(io.StringIO(text)))
+    if not rows:
+        return []
+    head = [h.strip() for h in rows[0]]
+    return [dict(zip(head, [c.strip() for c in r])) for r in rows[1:]]
+
+
+def club_topic(club, topics):
+    for key, t in topics.items():
+        if club and contains_any(club, [w for w in [t.get("name", "")] + t.get("keywords", []) if w]):
+            return key
+    return None
+
+
+def apply_sheet(cfg):
+    """Read the owner's Google Sheet: ON/OFF for news sources, and the Telegram channels."""
+    sh = cfg.get("sheet", {})
+    sid = sh.get("id")
+    if not sid:
+        return
+    topics = cfg.get("topics", {})
+    try:                                                   # tab 1: switch sources ON/OFF
+        for row in sheet_rows(sid, sh.get("sources_tab", "ប្រភពព័ត៌មាន")):
+            name, status = row.get("ប្រភព", ""), row.get("ស្ថានភាព", "").upper()
+            for feed in cfg.get("feeds", []):
+                if name and feed.get("label", "").lower() == name.lower() and status in ("ON", "OFF"):
+                    feed["enabled"] = status == "ON"
+    except Exception as e:
+        print(f"[sheet] sources tab not read ({e}); using config.json")
+    try:                                                   # tab 3: Telegram channels
+        rows = sheet_rows(sid, sh.get("telegram_tab", "Telegram ក្លឹប និងកីឡាករ"))
+    except Exception as e:
+        print(f"[sheet] Telegram tab not read ({e}); using config.json")
+        return
+    have = {f.get("channel", "").lower().rstrip("/") for f in cfg.get("feeds", [])}
+    added = 0
+    for row in rows:
+        link = row.get("Telegram", "")
+        m = re.search(r"(?:t\.me|telegram\.me)/(?:s/)?([A-Za-z0-9_]{4,})", link) or \
+            re.fullmatch(r"@?([A-Za-z0-9_]{4,})", link)
+        if not m:
+            continue
+        chan = f"https://t.me/{m.group(1)}"
+        if chan.lower() in have or row.get("ស្ថានភាព", "").upper() == "OFF":
+            continue
+        have.add(chan.lower())
+        role = row.get("តួនាទី", "")
+        person = any(w in role for w in ("កីឡាករ", "គ្រូបង្វឹក"))
+        cfg.setdefault("feeds", []).append({
+            "label": f"{row.get('ឈ្មោះ') or m.group(1)} (Telegram)", "type": "telegram",
+            "channel": chan, "topic": club_topic(row.get("ក្លឹប", ""), topics),
+            "emoji": "👤" if person else "📢", "hashtags": [], "enabled": True})
+        added += 1
+    print(f"[sheet] {added} Telegram channel(s) from the Google Sheet")
+
+
 def parse_iso(text):
     try:
         d = datetime.fromisoformat((text or "").replace("Z", "+00:00"))
@@ -304,6 +371,7 @@ def parse_iso(text):
 def main():
     dry_run = "--dry-run" in sys.argv
     cfg = load_json(CONFIG_PATH, {})
+    apply_sheet(cfg)
     settings = cfg.get("settings", {})
     topics = cfg.get("topics", {})
     sum_cfg = cfg.get("summary", {})
