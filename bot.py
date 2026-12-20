@@ -147,6 +147,9 @@ def is_blocked(item, settings):
     where = " ".join([item["link"], item["source"], item["source_url"]]).lower()
     if any(d.lower() in where for d in settings.get("block_sources", [])):
         return True
+    if item.get("telegram"):    # clubs' own posts: only drop betting spam, keep match-day posts
+        return contains_any(item["text"][:300], settings.get("telegram_block_words",
+                                                             ["odds", "betting", "casino", "ភ្នាល់"]))
     return contains_any(item["title"], settings.get("block_words", []))
 
 
