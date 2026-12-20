@@ -24,11 +24,15 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+
+import news_extract
+import summarize
 from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(HERE, "config.json")
 SEEN_PATH = os.path.join(HERE, "seen.json")
+STATE_PATH = os.path.join(HERE, "news_state.json")
 
 ATOM = "{http://www.w3.org/2005/Atom}"
 UA = "Mozilla/5.0 (compatible; JayaXIBot/2.0)"
@@ -221,6 +225,55 @@ def send_telegram(token, chat_id, text, thread_id=None):
         raise RuntimeError(res.get("description", res))
 
 
+def format_summary_post(item, feed, settings, topic, summary):
+    """Khmer headline + key points + source link."""
+    source = html.escape(item["source"] or feed.get("label", ""))
+    link = html.escape(item["link"], quote=True)
+    tags = list(settings.get("hashtags", []))
+    if topic and topic.get("hashtag"):
+        tags.append(topic["hashtag"])
+    tags += feed.get("hashtags", [])
+    tags = " ".join(dict.fromkeys(tags))
+    footer = html.escape(settings.get("footer", ""))
+    emoji = feed.get("emoji", "⚽")
+
+    lines = [f"{emoji} <b>{html.escape(summary['headline_km'])}</b>", ""]
+    lines += [f"▪️ {html.escape(p)}" for p in summary["points_km"]]
+    lines += ["", f"📰 ប្រភព៖ {source} · <a href=\"{link}\">អានអត្ថបទពេញ</a>"]
+    if tags:
+        lines += ["", tags]
+    if footer:
+        lines += ["", footer]
+    return "\n".join(lines)
+
+
+# ---------- news sources that are web pages (no RSS) ----------
+
+def page_items(feed, state, seen_set):
+    """New article links on a listing page. The first time a page is read, only its
+    newest few articles count as new, so the group isn't flooded with old news."""
+    links = news_extract.list_page_links(feed["url"], feed["link_pattern"])
+    items = [{"id": link, "title": text, "link": link, "source": feed.get("source", feed.get("label", "")),
+              "source_url": feed["url"], "date": None, "page": True} for link, text in links]
+    label = feed.get("label", feed["url"])
+    if label not in state.setdefault("started", []):
+        state["started"].append(label)
+        keep = int(feed.get("first_run_posts", 2))
+        for it in items[keep:]:
+            seen_set.add(it["id"])
+        items = items[:keep]
+        print(f"[page] {label}: first run, {len(links)} links, keeping newest {keep}")
+    return items
+
+
+def parse_iso(text):
+    try:
+        d = datetime.fromisoformat((text or "").replace("Z", "+00:00"))
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
 # ---------- main ----------
 
 def main():
@@ -228,17 +281,23 @@ def main():
     cfg = load_json(CONFIG_PATH, {})
     settings = cfg.get("settings", {})
     topics = cfg.get("topics", {})
+    sum_cfg = cfg.get("summary", {})
     max_posts = int(settings.get("max_posts_per_run", 8))
     max_age = timedelta(hours=int(settings.get("max_age_hours", 36)))
     delay = float(settings.get("seconds_between_posts", 4))
 
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not dry_run and not (token and chat_id):
         sys.exit("Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (or use --dry-run).")
+    use_summary = sum_cfg.get("enabled", True) and bool(gemini_key)
+    if sum_cfg.get("enabled", True) and not gemini_key:
+        print("[summary] no GEMINI_API_KEY secret -> posting headlines only")
 
     seen = load_json(SEEN_PATH, [])
     seen_set = set(seen)
+    state = load_json(STATE_PATH, {})
     now = datetime.now(timezone.utc)
     candidates = []
 
@@ -251,7 +310,13 @@ def main():
         if not feed.get("enabled", True) or "PASTE" in feed.get("url", ""):
             continue
         try:
-            items = parse_feed(fetch(feed["url"]), feed)
+            if feed.get("type") == "page":
+                before = set(seen_set)
+                items = page_items(feed, state, seen_set)
+                for new_id in seen_set - before:        # first-run links count as seen
+                    seen.append(new_id)
+            else:
+                items = parse_feed(fetch(feed["url"]), feed)
         except Exception as e:  # one bad feed shouldn't stop the others
             print(f"[skip feed] {feed.get('label')}: {e}")
             continue
@@ -261,30 +326,99 @@ def main():
             if it["date"] and now - it["date"] > max_age:
                 mark_seen(it["id"])                     # too old, never post
                 continue
-            if is_blocked(it, settings) or not passes_feed_filter(it, feed):
+            if it["title"] and (is_blocked(it, settings) or not passes_feed_filter(it, feed)):
                 mark_seen(it["id"])
                 print(f"[filtered] {it['title'][:80]}")
                 continue
             candidates.append((it, feed))
 
-    # Social posts first (they're the freshest), then oldest news first
-    candidates.sort(key=lambda p: (p[1].get("type") != "social", p[0]["date"] or now))
+    # social posts first, then official/direct pages, then the rest oldest first
+    candidates.sort(key=lambda p: (p[1].get("type") != "social", p[1].get("type") != "page",
+                                   p[0]["date"] or now))
 
-    posted_keys = set()
-    count = 0
+    # ---- pick this run's stories and read the full articles ----
+    chosen, keys = [], set()
     for it, feed in candidates:
-        key = title_key(it["title"])
-        if key in posted_keys:                          # same story, other outlet
-            mark_seen(it["id"])
+        if len(chosen) >= max_posts:
+            break
+        key = title_key(it["title"]) if it["title"] else it["id"]
+        if key in keys:
+            mark_seen(it["id"])                         # same story, other outlet
             continue
-        if count >= max_posts:
-            break                                       # leave the rest for next run
+        if use_summary and feed.get("type") != "social":
+            link = it["link"]
+            if "news.google.com" in link:
+                real = news_extract.resolve_google_news(link)
+                if not real:
+                    print(f"[no link] couldn't open Google News link: {it['title'][:70]}")
+                    mark_seen(it["id"])
+                    continue
+                link = real
+            try:
+                art = news_extract.read_article(link)
+            except Exception as e:
+                print(f"[no text] {link[:80]}: {str(e)[:60]}")
+                mark_seen(it["id"])
+                continue
+            d = parse_iso(art["date"])
+            if d and now - d > max_age:
+                mark_seen(it["id"])
+                continue
+            if len(art["text"]) < 250:
+                print(f"[no text] too short: {link[:80]}")
+                mark_seen(it["id"])
+                continue
+            it["link"] = art["url"] or link
+            if art["title"] and (it.get("page") or len(it["title"]) < 15):
+                it["title"] = art["title"]               # the page's own headline beats link text
+            if is_blocked(it, settings):
+                print(f"[filtered] {it['title'][:80]}")
+                mark_seen(it["id"])
+                continue
+            if not it["source"]:
+                it["source"] = re.sub(r"^www\.", "", urllib.parse.urlparse(it["link"]).netloc)
+            it["text"] = art["text"]
+            key = title_key(it["title"]) if it["title"] else it["id"]
+            if key in keys:
+                mark_seen(it["id"])
+                continue
+        keys.add(key)
+        chosen.append((it, feed))
+
+    # ---- Khmer summaries: one request for the whole run ----
+    summaries = {}
+    to_sum = [(it, feed) for it, feed in chosen if it.get("text")]
+    if use_summary and to_sum:
+        try:
+            out = summarize.summarize(
+                [{"title": re.sub(r"\s+-\s+[^-]{2,40}$", "", it["title"]), "text": it["text"],
+                  "source": it["source"]} for it, _ in to_sum],
+                gemini_key, sum_cfg.get("model"), clubs=list(topics))
+            for (it, _), s in zip(to_sum, out):
+                summaries[it["id"]] = s
+        except Exception as e:
+            print(f"[summary] failed, will try these again next run: {e}")
+            chosen = [(it, f) for it, f in chosen if not it.get("text")]   # keep them unseen
+
+    count = 0
+    for it, feed in chosen:
+        s = summaries.get(it["id"])
+        if it.get("text"):
+            if not s or not s["points_km"] or not s["headline_km"]:
+                print(f"[summary] none for: {it['title'][:70]} (retry next run)")
+                continue
+            if not s["relevant"]:
+                print(f"[not football/Cambodia] {it['title'][:80]}")
+                mark_seen(it["id"])
+                continue
 
         topic_key = find_topic(it, feed, topics)
+        if not topic_key and s and s.get("club") in topics:
+            topic_key = s["club"]
         topic = topics.get(topic_key) if topic_key else None
         thread_id = topic.get("thread_id") if topic else None
         where = topic.get("name", topic_key) if topic else "General"
-        text = format_post(it, feed, settings, topic)
+        text = format_summary_post(it, feed, settings, topic, s) if s else format_post(it, feed, settings, topic)
 
         if dry_run:
             print("-" * 40 + f"\n[→ {where}]\n{text}")
@@ -307,11 +441,11 @@ def main():
             time.sleep(delay)
         print(f"[posted → {where}] {it['title'][:80]}")
         mark_seen(it["id"])
-        posted_keys.add(key)
         count += 1
 
     if not dry_run:
         save_json(SEEN_PATH, seen[-4000:])               # keep the file small
+        save_json(STATE_PATH, state)
     print(f"Done. Posted {count} item(s).")
 
 
