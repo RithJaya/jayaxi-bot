@@ -64,15 +64,10 @@ def _pick_model(api_key):
     return names[0] if names else None
 
 
-def summarize(articles, api_key, model=None, clubs=(), names_km=""):
-    blocks = []
-    for i, a in enumerate(articles):
-        blocks.append(f"--- ARTICLE {i} ---\nSOURCE: {a.get('source','')}\nTITLE: {a['title']}\n"
-                      f"TEXT:\n{a['text'][:4500]}")
-    prompt = PROMPT.replace("{names_km}", names_km or "-").replace("{clubs}", ", ".join(clubs)).replace("{articles}", "\n\n".join(blocks))
+def _generate_json(prompt, api_key, model, tag="summary"):
+    """Call Gemini (with the usual model fall-backs) and return the parsed JSON reply."""
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"}}
-
     tried = []
     for m in [model] + FALLBACK_MODELS + ["__auto__"]:
         if not m or m in tried:
@@ -81,7 +76,7 @@ def summarize(articles, api_key, model=None, clubs=(), names_km=""):
             try:
                 m = _pick_model(api_key)
             except Exception as e:
-                print(f"[summary] model list failed: {e}")
+                print(f"[{tag}] model list failed: {e}")
                 m = None
             if not m or m in tried:
                 break
@@ -90,24 +85,59 @@ def summarize(articles, api_key, model=None, clubs=(), names_km=""):
             res = _post(f"{API}/models/{m}:generateContent", body, api_key)
         except urllib.error.HTTPError as e:
             msg = e.read().decode("utf-8", "replace")[:300]
-            print(f"[summary] {m}: HTTP {e.code} {msg}")
+            print(f"[{tag}] {m}: HTTP {e.code} {msg}")
             if e.code in (404, 400) and "not found" in msg.lower():
                 continue                        # model name retired -> try the next one
             raise RuntimeError(f"Gemini HTTP {e.code}")
         text = "".join(p.get("text", "") for c in res.get("candidates", [])
                        for p in c.get("content", {}).get("parts", []))
         text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
-        data = json.loads(text)
-        if isinstance(data, dict):
-            data = data.get("articles") or data.get("items") or [data]
-        out = [None] * len(articles)
-        for k, d in enumerate(data):
-            idx = d.get("i", k) if isinstance(d.get("i", k), int) else k
-            if 0 <= idx < len(out):
-                pts = [str(p).strip(" •-") for p in (d.get("points_km") or []) if str(p).strip()]
-                out[idx] = {"relevant": bool(d.get("relevant")),
-                            "headline_km": str(d.get("headline_km") or "").strip(),
-                            "points_km": pts[:4], "club": d.get("club")}
-        print(f"[summary] {m}: {sum(1 for o in out if o)} of {len(articles)} summarized")
-        return out
+        print(f"[{tag}] used model {m}")
+        return json.loads(text)
     raise RuntimeError("no Gemini model available")
+
+
+def summarize(articles, api_key, model=None, clubs=(), names_km=""):
+    blocks = []
+    for i, a in enumerate(articles):
+        blocks.append(f"--- ARTICLE {i} ---\nSOURCE: {a.get('source','')}\nTITLE: {a['title']}\n"
+                      f"TEXT:\n{a['text'][:4500]}")
+    prompt = PROMPT.replace("{names_km}", names_km or "-").replace("{clubs}", ", ".join(clubs)).replace("{articles}", "\n\n".join(blocks))
+    data = _generate_json(prompt, api_key, model, tag="summary")
+    if isinstance(data, dict):
+        data = data.get("articles") or data.get("items") or [data]
+    out = [None] * len(articles)
+    for k, d in enumerate(data):
+        idx = d.get("i", k) if isinstance(d.get("i", k), int) else k
+        if 0 <= idx < len(out):
+            pts = [str(p).strip(" •-") for p in (d.get("points_km") or []) if str(p).strip()]
+            out[idx] = {"relevant": bool(d.get("relevant")),
+                        "headline_km": str(d.get("headline_km") or "").strip(),
+                        "points_km": pts[:4], "club": d.get("club")}
+    print(f"[summary] {sum(1 for o in out if o)} of {len(articles)} summarized")
+    return out
+
+
+WEEKLY_PROMPT = """You write 2 to 4 short Khmer highlight sentences for a weekly Cambodian football
+results post in the Telegram group "Jaya XI". You are given the week's results and the current
+league standings as structured facts below - use ONLY these facts, never invent a number, a name,
+a reason, or a streak that isn't directly shown in the data. Good things to mention if the data
+supports them: who is top of the table and their record, any team unbeaten or winless so far,
+a notable scoreline, a team's big move up or down if "before_pts"/"before_pos" is given.
+Each sentence max 25 words, in Khmer, lively but factual. Keep club names EXACTLY as spelled here:
+{names_km}
+
+DATA ({league_name}):
+{data}
+
+Return ONLY a JSON array of strings, e.g. ["...", "..."]."""
+
+
+def weekly_highlights(data, api_key, model=None, names_km="", league_name="CPL"):
+    prompt = (WEEKLY_PROMPT.replace("{names_km}", names_km or "-")
+              .replace("{league_name}", league_name)
+              .replace("{data}", json.dumps(data, ensure_ascii=False)))
+    out = _generate_json(prompt, api_key, model, tag="weekly")
+    if isinstance(out, dict):
+        out = out.get("highlights") or out.get("points") or []
+    return [str(s).strip(" •-") for s in out if str(s).strip()][:4]
