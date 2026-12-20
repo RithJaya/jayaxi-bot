@@ -1,0 +1,108 @@
+"""
+Jaya XI - Khmer news summaries with Google Gemini (free API key from aistudio.google.com).
+
+summarize(articles, api_key, model) -> list of dicts, one per article:
+    {"relevant": bool, "headline_km": str, "points_km": [str, ...], "club": str|None}
+
+All articles of one bot run go in ONE request, to stay well inside the free limits.
+"""
+
+import json
+import re
+import urllib.error
+import urllib.request
+
+API = "https://generativelanguage.googleapis.com/v1beta"
+FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"]
+
+PROMPT = """You write short Khmer news summaries for "Jaya XI", a Telegram group for fans of Cambodian football.
+
+For EACH article below, decide and write:
+- "relevant": true only if the article is mainly about football (soccer) connected to Cambodia:
+  Cambodian Premier League (CPL), Cambodian League 2, Hun Sen Cup, Cambodia's national teams,
+  Cambodian clubs, players, coaches or referees, Cambodian clubs in AFC/ASEAN competitions,
+  or the football federation (FFC). Other sports, betting, odds, predictions, live-stream pages,
+  or articles that only mention Cambodia in passing -> false.
+- "headline_km": a clear Khmer headline (max 18 words).
+- "points_km": 3 or 4 bullet points in Khmer with the key facts: score and scorers, who,
+  what happened, what it means (standings, next match), important quotes in your own words.
+  Each point max 30 words. Write it in your OWN words - never copy whole sentences, never
+  translate the article line by line. Use ONLY facts in the article; never guess or add anything.
+  Keep names of players and clubs the way Cambodian fans know them (Latin script is fine).
+  Use Western digits for scores and dates.
+- "club": the ONE club the article is mostly about, from this list, or null:
+  {clubs}
+
+Return ONLY a JSON array with one object per article, in the same order, each with the keys
+"i", "relevant", "headline_km", "points_km", "club".
+
+ARTICLES:
+{articles}"""
+
+
+def _post(url, body, api_key):
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={
+        "Content-Type": "application/json", "x-goog-api-key": api_key})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(r.read())
+
+
+def _pick_model(api_key):
+    """Newest available Flash model if the configured name stopped existing."""
+    req = urllib.request.Request(f"{API}/models?pageSize=200", headers={"x-goog-api-key": api_key})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        models = json.loads(r.read()).get("models", [])
+    names = [m["name"].split("/")[-1] for m in models
+             if "generateContent" in m.get("supportedGenerationMethods", [])
+             and "flash" in m["name"] and not re.search(r"image|tts|audio|live|exp|preview", m["name"])]
+    names.sort(key=lambda n: ("lite" not in n, n), reverse=False)
+    return names[0] if names else None
+
+
+def summarize(articles, api_key, model=None, clubs=()):
+    blocks = []
+    for i, a in enumerate(articles):
+        blocks.append(f"--- ARTICLE {i} ---\nSOURCE: {a.get('source','')}\nTITLE: {a['title']}\n"
+                      f"TEXT:\n{a['text'][:4500]}")
+    prompt = PROMPT.replace("{clubs}", ", ".join(clubs)).replace("{articles}", "\n\n".join(blocks))
+    body = {"contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"}}
+
+    tried = []
+    for m in [model] + FALLBACK_MODELS + ["__auto__"]:
+        if not m or m in tried:
+            continue
+        if m == "__auto__":
+            try:
+                m = _pick_model(api_key)
+            except Exception as e:
+                print(f"[summary] model list failed: {e}")
+                m = None
+            if not m or m in tried:
+                break
+        tried.append(m)
+        try:
+            res = _post(f"{API}/models/{m}:generateContent", body, api_key)
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode("utf-8", "replace")[:300]
+            print(f"[summary] {m}: HTTP {e.code} {msg}")
+            if e.code in (404, 400) and "not found" in msg.lower():
+                continue                        # model name retired -> try the next one
+            raise RuntimeError(f"Gemini HTTP {e.code}")
+        text = "".join(p.get("text", "") for c in res.get("candidates", [])
+                       for p in c.get("content", {}).get("parts", []))
+        text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
+        data = json.loads(text)
+        if isinstance(data, dict):
+            data = data.get("articles") or data.get("items") or [data]
+        out = [None] * len(articles)
+        for k, d in enumerate(data):
+            idx = d.get("i", k) if isinstance(d.get("i", k), int) else k
+            if 0 <= idx < len(out):
+                pts = [str(p).strip(" •-") for p in (d.get("points_km") or []) if str(p).strip()]
+                out[idx] = {"relevant": bool(d.get("relevant")),
+                            "headline_km": str(d.get("headline_km") or "").strip(),
+                            "points_km": pts[:4], "club": d.get("club")}
+        print(f"[summary] {m}: {sum(1 for o in out if o)} of {len(articles)} summarized")
+        return out
+    raise RuntimeError("no Gemini model available")

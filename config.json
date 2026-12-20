@@ -176,6 +176,44 @@
   },
   "feeds": [
     {
+      "label": "CPL official news – Premier League",
+      "type": "page",
+      "url": "https://www.cpl-cambodia.com/premier-league/posts",
+      "link_pattern": "cpl-cambodia\\.com/post/\\d+/?$",
+      "source": "CPL (ផ្លូវការ)",
+      "emoji": "🏆",
+      "hashtags": [
+        "#CPL"
+      ]
+    },
+    {
+      "label": "CPL official news – League 2",
+      "type": "page",
+      "url": "https://www.cpl-cambodia.com/league-2/posts",
+      "link_pattern": "cpl-cambodia\\.com/post/\\d+/?$",
+      "source": "CPL (ផ្លូវការ)",
+      "emoji": "🏆",
+      "hashtags": [
+        "#League2"
+      ]
+    },
+    {
+      "label": "Cambodianess – Sports",
+      "type": "page",
+      "url": "https://www.cambodianess.com/sports",
+      "link_pattern": "cambodianess\\.com/(?:index\\.php/)?article/[a-z0-9-]{12,}/?$",
+      "source": "Cambodianess",
+      "emoji": "⚽"
+    },
+    {
+      "label": "Phnom Penh Post – Sport",
+      "type": "page",
+      "url": "https://www.phnompenhpost.com/sport",
+      "link_pattern": "phnompenhpost\\.com/[a-z0-9]+(?:-[a-z0-9]+){4,}/?$",
+      "source": "Phnom Penh Post",
+      "emoji": "⚽"
+    },
+    {
       "label": "Google News – Cambodian Premier League",
       "url": "https://news.google.com/rss/search?q=%22Cambodian+Premier+League%22+OR+%22Cambodia+Premier+League%22+OR+%22CPL+Cambodia%22&hl=en-US&gl=US&ceid=US:en",
       "emoji": "🇰🇭",
@@ -490,5 +528,9 @@
     },
     "note": "",
     "minutes_before": 15
+  },
+  "summary": {
+    "enabled": true,
+    "model": "gemini-flash-lite-latest"
   }
 }
