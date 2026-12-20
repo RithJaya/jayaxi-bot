@@ -71,3 +71,12 @@ jobs:
           git diff --cached --quiet || git commit -q -m "Short: update state"
           git pull --rebase -q || true
           git push -q || true
+
+      - name: Alert admin on failure
+        if: failure()
+        env:
+          MSG: "\u26A0\uFE0F Jaya XI: '${{ github.workflow }}' failed.\nhttps://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_ADMIN_ID}" \
+            --data-urlencode "text=${MSG}" > /dev/null || true
