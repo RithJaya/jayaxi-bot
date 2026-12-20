@@ -32,6 +32,8 @@ For EACH article below, decide and write:
   Each point max 30 words. Write it in your OWN words - never copy whole sentences, never
   translate the article line by line. Use ONLY facts in the article; never guess or add anything.
   Keep names of players and clubs the way Cambodian fans know them (Latin script is fine).
+  When you write a club or league name in Khmer, use EXACTLY these official CPL spellings:
+  {names_km}
   Use Western digits for scores and dates.
 - "club": the ONE club the article is mostly about, from this list, or null:
   {clubs}
@@ -62,12 +64,12 @@ def _pick_model(api_key):
     return names[0] if names else None
 
 
-def summarize(articles, api_key, model=None, clubs=()):
+def summarize(articles, api_key, model=None, clubs=(), names_km=""):
     blocks = []
     for i, a in enumerate(articles):
         blocks.append(f"--- ARTICLE {i} ---\nSOURCE: {a.get('source','')}\nTITLE: {a['title']}\n"
                       f"TEXT:\n{a['text'][:4500]}")
-    prompt = PROMPT.replace("{clubs}", ", ".join(clubs)).replace("{articles}", "\n\n".join(blocks))
+    prompt = PROMPT.replace("{names_km}", names_km or "-").replace("{clubs}", ", ".join(clubs)).replace("{articles}", "\n\n".join(blocks))
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"}}
 

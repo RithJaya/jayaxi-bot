@@ -5,8 +5,10 @@ Runs every hour. It reads the fixtures on cpl-cambodia.com (each /match/<id>
 page). When a match kicks off within the next ~2.5 hours, it waits until
 15 minutes before kick-off and posts in both clubs' topics:
 
-    🔴 ដល់ម៉ោងប្រកួតហើយ · 18:00
-    Phnom Penh Crown vs Visakha
+    🔴 ដល់ម៉ោងប្រកួតហើយ · អាទិត្យ 20/12 · 18:00
+    Boeung Ket vs ISI Dangkor Senchey
+    បឹងកេត ទល់ អាយអេសអាយដង្កោសែនជ័យ
+    សប្តាហ៍ទី 15 លិកកំពូលកម្ពុជា
     📺 ទស្សនាការផ្សាយផ្ទាល់នៅទីនេះ: <official link>
 
 Links (config.json -> "live"): Premier League -> CPL+, League 2 -> CPL TV-Plus,
@@ -107,8 +109,79 @@ def parse_fixture(page_html):
         heads = [hm.group(1) if hm else "", am.group(1) if am else ""]
     if not heads[0] or not heads[1]:
         return None
-    return {"comp": comp, "finished": False, "kickoff": kickoff,
+    return {"comp": comp, "finished": False, "kickoff": kickoff, "stage": stage_km(t, comp),
             "home": short_name(heads[0]), "away": short_name(heads[1])}
+
+
+DAYS_KM = ["ច័ន្ទ", "អង្គារ", "ពុធ", "ព្រហស្បតិ៍", "សុក្រ", "សៅរ៍", "អាទិត្យ"]
+CUP_STAGES = [(r"semi[\s-]*final", "វគ្គពាក់កណ្តាលផ្តាច់ព្រ័ត្រ"), (r"quarter[\s-]*final", "វគ្គ ១/៤"),
+              (r"round\s+of\s+16", "វគ្គ ១/៨"), (r"round\s+of\s+32", "វគ្គ ១/១៦"),
+              (r"third[\s-]*place", "វគ្គដណ្តើមចំណាត់ថ្នាក់លេខ ៣"), (r"\bfinal\b", "វគ្គផ្តាច់ព្រ័ត្រ")]
+
+
+def stage_km(t, comp):
+    """'សប្តាហ៍ទី 15' for the leagues, 'ជុំទី 2' / 'វគ្គ ១/៤' ... for the cup; '' if not shown."""
+    if comp == "cup":
+        for pat, km in CUP_STAGES:
+            if re.search(pat, t, flags=re.I):
+                return km
+        m = re.search(r"\b(?:Round|Week|Matchday)\s*(\d{1,2})\b", t, flags=re.I)
+        return f"ជុំទី {m.group(1)}" if m else ""
+    m = re.search(r"\b(?:Week|Matchweek|Matchday|Round)\s*(\d{1,2})\b", t, flags=re.I)
+    return f"សប្តាហ៍ទី {m.group(1)}" if m else ""
+
+
+def khmer_names(cfg):
+    """English team name -> Khmer: club topics, config 'team_names_km', and the Google Sheet tab."""
+    names = []
+    for t in cfg.get("topics", {}).values():
+        if t.get("name_km"):
+            names.append(([t.get("name", "")] + t.get("keywords", []), t["name_km"]))
+    extra = dict(cfg.get("live", {}).get("team_names_km", {}))
+    sh = cfg.get("sheet", {})
+    if sh.get("id") and sh.get("team_names_tab"):
+        try:
+            for row in bot.sheet_rows(sh["id"], sh["team_names_tab"]):
+                vals = [v for v in row.values() if v]
+                if len(vals) >= 2:
+                    extra[vals[0]] = vals[1]
+        except Exception as e:
+            print(f"[sheet] team names tab not read ({str(e)[:80]})")
+    exact = [([k], v) for k, v in extra.items() if k and v]
+    return exact + names                      # the owner's own list wins
+
+
+def to_khmer(name, table):
+    """Khmer name, keeping a ' B' / ' U21' style suffix. None if unknown."""
+    m = re.match(r"(.*?)(\s+(?:B|II|U\d{2}))?$", name.strip())
+    base, suffix = m.group(1), (m.group(2) or "")
+    for words, km in table:
+        if name_matches(base, words):
+            return km + suffix
+    return None
+
+
+def live_text(fx, link, comp_km, table, note=""):
+    k = fx["kickoff"]
+    lines = [f"🔴 ដល់ម៉ោងប្រកួតហើយ · {DAYS_KM[k.weekday()]} {k:%d/%m} · {k:%H:%M}",
+             f"<b>{html.escape(fx['home'])} vs {html.escape(fx['away'])}</b>"]
+    h_km, a_km = to_khmer(fx["home"], table), to_khmer(fx["away"], table)
+    if h_km and a_km:
+        lines.append(f"{html.escape(h_km)} ទល់ {html.escape(a_km)}")
+    stage = " ".join(x for x in [fx.get("stage", ""), comp_km] if x)
+    if stage:
+        lines.append(stage)
+    lines.append(f"📺 ទស្សនាការផ្សាយផ្ទាល់នៅទីនេះ: {html.escape(link)}")
+    if note:
+        lines.append(html.escape(note))
+    return "\n".join(lines)
+
+
+def name_matches(name, words):
+    """'Life' (FC already stripped) matches keyword 'Life FC'; plus the usual whole-word match."""
+    words = [w for w in words if w]
+    base = name.strip().lower()
+    return any(short_name(w).lower() == base for w in words) or bot.contains_any(name, words)
 
 
 def topics_for(names, topics):
@@ -116,7 +189,7 @@ def topics_for(names, topics):
     found = []
     for name in names:
         for key, t in topics.items():
-            if t.get("thread_id") and bot.contains_any(name, t.get("keywords", [])):
+            if t.get("thread_id") and name_matches(name, [t.get("name", "")] + t.get("keywords", [])):
                 found.append(t["thread_id"])
                 break
     return list(dict.fromkeys(found))
@@ -188,6 +261,7 @@ def main():
         print("No match starting in the next 2.5 hours.")
         return
 
+    table = None
     for fx in sorted(upcoming, key=lambda f: f["kickoff"]):
         link = links.get(fx["comp"])
         if not link:
@@ -198,12 +272,10 @@ def main():
         if wait > 0 and not dry:
             print(f"Waiting {int(wait // 60)} min to post {fx['home']} vs {fx['away']}…")
             time.sleep(wait)
-        lines = [f"🔴 ដល់ម៉ោងប្រកួតហើយ · {fx['kickoff']:%H:%M}",
-                 f"<b>{html.escape(fx['home'])} vs {html.escape(fx['away'])}</b>",
-                 f"📺 ទស្សនាការផ្សាយផ្ទាល់នៅទីនេះ: {html.escape(link)}"]
-        if note:
-            lines.append(html.escape(note))
-        text = "\n".join(lines)
+        if table is None:
+            table = khmer_names(cfg)
+        comp_km = cfg.get("live", {}).get("competitions_km", {}).get(fx["comp"], "")
+        text = live_text(fx, link, comp_km, table, note)
         threads = topics_for([fx["home"], fx["away"]], topics) or [None]
         for th in threads:
             if dry:

@@ -495,7 +495,12 @@ def main():
             out = summarize.summarize(
                 [{"title": re.sub(r"\s+-\s+[^-]{2,40}$", "", it["title"]), "text": it["text"],
                   "source": it["source"]} for it, _ in to_sum],
-                gemini_key, sum_cfg.get("model"), clubs=list(topics))
+                gemini_key, sum_cfg.get("model"), clubs=list(topics),
+                names_km="; ".join([f"{t.get('name_official', t.get('name'))} = {t['name_km']}"
+                                    for t in topics.values() if t.get("name_km")] +
+                                   [f"{en} = {km}" for en, km in cfg.get("live", {}).get("team_names_km", {}).items()
+                                    if not en.endswith(" FC")] +
+                                   ["Cambodian Premier League = លីគកំពូលកម្ពុជា", "Cambodian League 2 = កម្ពុជាលីគ២"]))
             for (it, _), s in zip(to_sum, out):
                 summaries[it["id"]] = s
         except Exception as e:

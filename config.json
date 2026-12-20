@@ -61,7 +61,8 @@
   "sheet": {
     "id": "1Gc4xG3SqxmCx8a-OnzY2vzxdBbwIco9Kk_U4Eo_-xlk",
     "sources_tab": "ប្រភពព័ត៌មាន",
-    "telegram_tab": "Telegram ក្លឹប និងកីឡាករ"
+    "telegram_tab": "Telegram ក្លឹប និងកីឡាករ",
+    "team_names_tab": "ឈ្មោះក្រុមជាខ្មែរ"
   },
   "topics": {
     "phnompenhcrown": {
@@ -70,9 +71,12 @@
       "keywords": [
         "Phnom Penh Crown",
         "PPCFC",
-        "ភ្នំពេញក្រោន"
+        "ភ្នំពេញក្រោន",
+        "Phnom Penh Crown FC"
       ],
-      "thread_id": 5
+      "thread_id": 5,
+      "name_km": "ភ្នំពេញក្រោន",
+      "name_official": "Phnom Penh Crown FC"
     },
     "boeungket": {
       "name": "Boeung Ket",
@@ -80,9 +84,12 @@
       "keywords": [
         "Boeung Ket",
         "Boeungket",
-        "បឹងកេត"
+        "បឹងកេត",
+        "Boeung Ket FC"
       ],
-      "thread_id": 12
+      "thread_id": 12,
+      "name_km": "បឹងកេត",
+      "name_official": "Boeung Ket FC"
     },
     "svayrieng": {
       "name": "PKR Svay Rieng",
@@ -91,9 +98,13 @@
         "Svay Rieng",
         "Preah Khan Reach",
         "ស្វាយរៀង",
-        "ព្រះខ័នរាជ"
+        "ព្រះខ័នរាជ",
+        "Preah Khan Reach Svay Rieng FC",
+        "ព្រះខ័នរាជស្វាយរៀង"
       ],
-      "thread_id": 6
+      "thread_id": 6,
+      "name_km": "ព្រះខ័នរាជស្វាយរៀង",
+      "name_official": "Preah Khan Reach Svay Rieng FC"
     },
     "visakha": {
       "name": "Visakha FC",
@@ -103,7 +114,9 @@
         "Visakha",
         "វិសាខា"
       ],
-      "thread_id": 7
+      "thread_id": 7,
+      "name_km": "វិសាខា",
+      "name_official": "Visakha FC"
     },
     "nagaworld": {
       "name": "Nagaworld FC",
@@ -111,9 +124,13 @@
       "keywords": [
         "Nagaworld",
         "Naga World",
-        "ណាហ្គាវើល"
+        "ណាហ្គាវើល",
+        "Naga World FC",
+        "ណាហ្គាវើលដ៍"
       ],
-      "thread_id": 8
+      "thread_id": 8,
+      "name_km": "ណាហ្គាវើលដ៍",
+      "name_official": "Naga World FC"
     },
     "isi": {
       "name": "ISI Dangkor Senchey",
@@ -123,9 +140,14 @@
         "ISI FC",
         "Dangkor Senchey",
         "អាយអេសអាយ",
-        "ដង្កោសែនជ័យ"
+        "ដង្កោសែនជ័យ",
+        "ISI Dangkor Sengchey FC",
+        "Dangkor Sengchey",
+        "ISI Dangkor Sengchey"
       ],
-      "thread_id": 9
+      "thread_id": 9,
+      "name_km": "អាយអេសអាយ ដង្កោសែនជ័យ",
+      "name_official": "ISI Dangkor Sengchey FC"
     },
     "mkd": {
       "name": "MoI Kampong Dewa",
@@ -137,9 +159,14 @@
         "MKD FC",
         "កំពង់ទេវតា",
         "កំពង់ដេវ៉ា",
-        "ដេវ៉ា"
+        "ដេវ៉ា",
+        "MOI Kompong Dewa FC",
+        "MOI Kompong Dewa",
+        "អឹមអូអាយ"
       ],
-      "thread_id": 11
+      "thread_id": 11,
+      "name_km": "អឹមអូអាយ កំពង់ដេវ៉ា",
+      "name_official": "MOI Kompong Dewa FC"
     },
     "life": {
       "name": "Life FC Sihanoukville",
@@ -147,18 +174,26 @@
       "keywords": [
         "Life FC",
         "Life Sihanoukville",
-        "ឡាយហ្វ៍"
+        "ឡាយហ្វ៍",
+        "LIFE FC Sihanoukville",
+        "ឡាយហ្វ"
       ],
-      "thread_id": 13
+      "thread_id": 13,
+      "name_km": "ឡាយហ្វ ខេត្តព្រះសីហនុ",
+      "name_official": "LIFE FC Sihanoukville"
     },
     "kirivong": {
       "name": "Kirivong Sok Sen Chey",
       "hashtag": "#KirivongFC",
       "keywords": [
         "Kirivong",
-        "គិរីវង្ស"
+        "គិរីវង្ស",
+        "Kirivong Sok Sen Chey FC",
+        "គីរីវង់"
       ],
-      "thread_id": 14
+      "thread_id": 14,
+      "name_km": "គិរីវង់សុខសែនជ័យ",
+      "name_official": "Kirivong Sok Sen Chey FC"
     },
     "army": {
       "name": "Royal Cambodian Armed Forces",
@@ -167,18 +202,27 @@
         "Royal Cambodian Armed Forces",
         "RCAF",
         "Army FC",
-        "ក្រសួងការពារជាតិ"
+        "ក្រសួងការពារជាតិ",
+        "Tiffy Army",
+        "Royal Cambodian Armed Forces FC",
+        "កងយោធពលខេមរភូមិន្ទ"
       ],
-      "thread_id": 15
+      "thread_id": 15,
+      "name_km": "កងយោធពលខេមរភូមិន្ទ",
+      "name_official": "Royal Cambodian Armed Forces FC"
     },
     "angkortiger": {
       "name": "Angkor Tiger",
       "hashtag": "#AngkorTiger",
       "keywords": [
         "Angkor Tiger",
-        "អង្គរថាយហ្គឺ"
+        "អង្គរថាយហ្គឺ",
+        "Angkor Tiger FC",
+        "អង្គរថាយហ្គឺរ"
       ],
-      "thread_id": 16
+      "thread_id": 16,
+      "name_km": "អង្គរថាយហ្គឺរ",
+      "name_official": "Angkor Tiger FC"
     }
   },
   "feeds": [
@@ -214,7 +258,23 @@
       "cup": "https://www.youtube.com/@-hunsencup8789/streams"
     },
     "note": "",
-    "minutes_before": 15
+    "minutes_before": 15,
+    "competitions_km": {
+      "premier": "លីគកំពូលកម្ពុជា",
+      "league2": "កម្ពុជាលីគ២",
+      "cup": "ពានរង្វាន់ហ៊ុនសែនខាប់ថ្នាក់ជាតិ"
+    },
+    "team_names_km": {
+      "Phnom Penh City FC": "ភ្នំពេញស៊ីធី",
+      "Phnom Penh City": "ភ្នំពេញស៊ីធី",
+      "Siem Reap United": "សៀមរាប យូណាយធីត",
+      "Kandal United FC": "កណ្ដាល យូណាយធីត",
+      "Kandal United": "កណ្ដាល យូណាយធីត",
+      "Lion King FC": "ឡាយអិនឃីង",
+      "Lion King": "ឡាយអិនឃីង",
+      "Chheu Tom Pursat FC": "ឈើតុំពោធិ៍សាត់",
+      "Chheu Tom Pursat": "ឈើតុំពោធិ៍សាត់"
+    }
   },
   "summary": {
     "enabled": true,
