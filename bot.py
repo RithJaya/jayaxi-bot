@@ -239,7 +239,10 @@ def format_summary_post(item, feed, settings, topic, summary):
 
     lines = [f"{emoji} <b>{html.escape(summary['headline_km'])}</b>", ""]
     lines += [f"▪️ {html.escape(p)}" for p in summary["points_km"]]
-    lines += ["", f"📰 ប្រភព៖ {source} · <a href=\"{link}\">អានអត្ថបទពេញ</a>"]
+    if item.get("telegram"):
+        lines += ["", f"📢 ប្រភព៖ {source} · <a href=\"{link}\">មើល post ដើម</a>"]
+    else:
+        lines += ["", f"📰 ប្រភព៖ {source} · <a href=\"{link}\">អានអត្ថបទពេញ</a>"]
     if tags:
         lines += ["", tags]
     if footer:
@@ -263,6 +266,28 @@ def page_items(feed, state, seen_set):
             seen_set.add(it["id"])
         items = items[:keep]
         print(f"[page] {label}: first run, {len(links)} links, keeping newest {keep}")
+    return items
+
+
+def telegram_items(feed):
+    """Posts of a PUBLIC Telegram channel, read from its web preview t.me/s/<name>.
+    Free, and the bot does not have to join the channel."""
+    name = feed["channel"].strip().lstrip("@")
+    name = re.sub(r"^(https?://)?(t\.me|telegram\.me)/(s/)?", "", name).split("/")[0].split("?")[0]
+    page, _ = news_extract.get(f"https://t.me/s/{name}")
+    title = news_extract.meta(page, "og:title") or name
+    items = []
+    for block in page.split('data-post="')[1:]:
+        post = block.split('"', 1)[0]                     # e.g. "channelname/123"
+        txt = re.search(r'class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', block, flags=re.S)
+        text = news_extract.clean(re.sub(r"<br\s*/?>", "\n", txt.group(1))) if txt else ""
+        when = re.search(r'<time[^>]*datetime="([^"]+)"', block)
+        if not text.strip():
+            continue                                      # photo-only post: nothing to tell
+        items.append({"id": f"tg:{post}", "title": shorten(text.replace("\n", " "), 120),
+                      "link": f"https://t.me/{post}", "source": f"Telegram · {title}",
+                      "source_url": f"https://t.me/{name}", "text": text[:4000],
+                      "date": parse_iso(when.group(1)) if when else None, "telegram": True})
     return items
 
 
@@ -310,7 +335,9 @@ def main():
         if not feed.get("enabled", True) or "PASTE" in feed.get("url", ""):
             continue
         try:
-            if feed.get("type") == "page":
+            if feed.get("type") == "telegram":
+                items = telegram_items(feed)
+            elif feed.get("type") == "page":
                 before = set(seen_set)
                 items = page_items(feed, state, seen_set)
                 for new_id in seen_set - before:        # first-run links count as seen
@@ -345,7 +372,11 @@ def main():
         if key in keys:
             mark_seen(it["id"])                         # same story, other outlet
             continue
-        if use_summary and feed.get("type") != "social":
+        if use_summary and it.get("telegram"):
+            if len(it["text"]) < 40:
+                mark_seen(it["id"])                     # a few words only: nothing to tell
+                continue
+        elif use_summary and feed.get("type") != "social":
             link = it["link"]
             if "news.google.com" in link:
                 real = news_extract.resolve_google_news(link)

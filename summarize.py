@@ -24,8 +24,11 @@ For EACH article below, decide and write:
   or the football federation (FFC). Other sports, betting, odds, predictions, live-stream pages,
   or articles that only mention Cambodia in passing -> false.
 - "headline_km": a clear Khmer headline (max 18 words).
-- "points_km": 3 or 4 bullet points in Khmer with the key facts: score and scorers, who,
+- "points_km": bullet points in Khmer with the key facts: score and scorers, who,
   what happened, what it means (standings, next match), important quotes in your own words.
+  News article: 3 or 4 points. Short social post (SOURCE starts with "Telegram"): write it as a
+  lively little story for fans in 1 to 3 points - never pad it with facts that are not there.
+  Club or player posts about matches, training, signings, tickets, fans or awards count as relevant.
   Each point max 30 words. Write it in your OWN words - never copy whole sentences, never
   translate the article line by line. Use ONLY facts in the article; never guess or add anything.
   Keep names of players and clubs the way Cambodian fans know them (Latin script is fine).
