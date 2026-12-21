@@ -220,7 +220,7 @@ def preview_text(cfg):
             h, a = km_line(fx["home"], table), km_line(fx["away"], table)
             lines.append(f"▪️ {live.DAYS_KM[k.weekday()]} {k:%d/%m} · {k:%H:%M} — {h} vs {a}")
 
-    lines.append("\n📺 មើលការផ្សាយផ្ទាល់គ្រប់ប្រកួតនៅ topic ក្លឹបរៀងៗខ្លួន ១៥ នាទីមុនចាប់ផ្តើម")
+    lines.append("\n📺 មើលការផ្សាយផ្ទាល់គ្រប់ប្រកួតនៅ topic ក្លឹបរៀងៗខ្លួន 15 នាទីមុនចាប់ផ្តើម")
     tags = " ".join(cfg.get("settings", {}).get("hashtags", ["#JayaXI"]))
     lines.append(f"\n{tags}")
     return "\n".join(lines)

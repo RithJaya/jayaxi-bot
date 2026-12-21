@@ -39,9 +39,9 @@ ALERTABLE = {
 
 LABEL_KM = {
     # the sheet's match records cover CPL data from 2022 onward, so say so
-    "biggest_win_margin": "ឈ្នះដាច់បំផុត ចាប់តាំងពីឆ្នាំ ២០២២",
-    "most_goals_match": "ប្រកួតមានគ្រាប់ច្រើនបំផុត ចាប់តាំងពីឆ្នាំ ២០២២",
-    "highest_attendance": "អ្នកចូលមើលច្រើនបំផុត ចាប់តាំងពីឆ្នាំ ២០២២",
+    "biggest_win_margin": "ឈ្នះដាច់បំផុត ចាប់តាំងពីឆ្នាំ 2022",
+    "most_goals_match": "ប្រកួតមានគ្រាប់ច្រើនបំផុត ចាប់តាំងពីឆ្នាំ 2022",
+    "highest_attendance": "អ្នកចូលមើលច្រើនបំផុត ចាប់តាំងពីឆ្នាំ 2022",
 }
 
 
