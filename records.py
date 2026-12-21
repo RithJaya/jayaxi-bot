@@ -38,9 +38,10 @@ ALERTABLE = {
 }
 
 LABEL_KM = {
-    "biggest_win_margin": "ឈ្នះដាច់បំផុតក្នុងប្រវត្តិសាស្ត្រ CPL/League 2",
-    "most_goals_match": "ប្រកួតមានគ្រាប់ច្រើនបំផុតក្នុងប្រវត្តិសាស្ត្រ",
-    "highest_attendance": "អ្នកចូលមើលច្រើនបំផុតក្នុងប្រវត្តិសាស្ត្រ",
+    # the sheet's match records cover CPL data from 2022 onward, so say so
+    "biggest_win_margin": "ឈ្នះដាច់បំផុត ចាប់តាំងពីឆ្នាំ ២០២២",
+    "most_goals_match": "ប្រកួតមានគ្រាប់ច្រើនបំផុត ចាប់តាំងពីឆ្នាំ ២០២២",
+    "highest_attendance": "អ្នកចូលមើលច្រើនបំផុត ចាប់តាំងពីឆ្នាំ ២០២២",
 }
 
 
@@ -96,7 +97,8 @@ def best_so_far(key, alltime, state):
 
 def parse_attendance(page_html):
     t = live.text_of(page_html)
-    m = re.search(r"Attendance\D{0,12}(\d{1,3}(?:,\d{3})*|\d{2,6})", t, flags=re.I)
+    # take the whole number: "10123" and "10,123" must both read as 10123
+    m = re.search(r"Attendance\D{0,12}(\d[\d,]*)", t, flags=re.I)
     if not m:
         return None
     try:
@@ -143,11 +145,11 @@ def value_for(key, m):
 def announce_text(key, m, table):
     home, away = weekly.km_line(m["home"], table), weekly.km_line(m["away"], table)
     if key == "biggest_win_margin":
-        extra = f"({m['margin']} គ្រាប់គ្រង់ចន្លោះ)"
+        extra = f"(ឈ្នះដាច់ {m['margin']} គ្រាប់)"
     elif key == "most_goals_match":
         extra = f"({m['total_goals']} គ្រាប់សរុប)"
     else:
-        extra = f"({m['attendance']} នាក់)"
+        extra = f"({m['attendance']:,} នាក់)"
     return (f"🚨 <b>កំណត់ត្រាថ្មី! {LABEL_KM[key]}</b>\n\n"
             f"⚽ {home} {m['score']} {away} {extra}")
 
