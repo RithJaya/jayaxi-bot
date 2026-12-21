@@ -22,8 +22,16 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import sound  # noqa: E402  (shorts/sound.py - music and sound effects made in Python)
+
 OUT_DIR = os.path.join(HERE, "out")
 W, H, FPS = 1080, 1920, 30
+
+# YouTube Shorts covers the right edge (like/comment buttons) and the bottom
+# (title, channel name) with its own buttons. The result cards and the table are
+# drawn at full size and then shrunk into this safe box so nothing hides under them.
+SAFE_X0, SAFE_SCALE = 30, 0.86
 
 # ---------- brand ----------
 NAVY_TOP = (6, 18, 44)
@@ -139,6 +147,13 @@ def paste(base, layer, x, y, alpha=1.0):
 
 def layer(w, h):
     return Image.new("RGBA", (w, h), (0, 0, 0, 0))
+
+
+def paste_safe(frame, body, y_from=380, y_to=400):
+    """Shrink the part of `body` below y_from into the safe box, starting at y_to."""
+    region = body.crop((0, y_from, W, H))
+    region = region.resize((int(W * SAFE_SCALE), int((H - y_from) * SAFE_SCALE)), Image.BILINEAR)
+    frame.alpha_composite(region, (SAFE_X0, y_to))
 
 
 # ---------- background ----------
@@ -261,8 +276,70 @@ def read_week(path):
 
 
 # ---------- scenes ----------
+def pick_hook(results):
+    """The result that grabs attention most: big margins and lots of goals win."""
+    best, best_key = None, None
+    for home, score, away in results:
+        try:
+            hg, ag = [int(x) for x in score.replace("–", "-").split("-")]
+        except ValueError:
+            continue
+        key = (abs(hg - ag) + 0.5 * (hg + ag), hg + ag)
+        if best_key is None or key > best_key:
+            best, best_key = (home, hg, ag, away), key
+    return best
+
+
+class Hook:
+    """First 2 seconds: the week's biggest result, slammed onto the screen."""
+    PUNCH = 0.35            # when the score lands (the sound 'hit' is timed to this)
+
+    def __init__(self, data):
+        self.pick = pick_hook(data["results"])
+        self.dur = 2.2 if self.pick else 0
+        if not self.pick:
+            return
+        home, hg, ag, away = self.pick
+        self.label = layer(W, 200)
+        d = ImageDraw.Draw(self.label)
+        draw_center(d, "RESULT OF THE WEEK", font(LATIN_BLACK, 64), W // 2, 0, GOLD)
+        km = data.get("HOOK_KM", "លទ្ធផលក្តៅប្រចាំសប្តាហ៍")
+        if KHMER and km:
+            draw_center(d, km, fit(KHMER, km, 60, 820), W // 2, 95, WHITE)
+        self.sides = []
+        for cx, name, mine, theirs in [(290, home, hg, ag), (790, away, ag, hg)]:
+            disp, code, col = club_info(name)
+            b = badge(code, col, 125)
+            nm = layer(460, 80)
+            ImageDraw.Draw(nm).text((230, 0), disp, font=fit(LATIN_BOLD, disp, 48, 440),
+                                    fill=WHITE if mine >= theirs else MUTED, anchor="mt")
+            self.sides.append((cx, b, nm))
+        txt = f"{hg} - {ag}"
+        self.score = layer(W, 330)
+        ImageDraw.Draw(self.score).text((W // 2, 165), txt, font=fit(LATIN_BLACK, txt, 250, 840),
+                                        fill=WHITE, anchor="mm")
+
+    def draw(self, f, t):
+        p = prog(t, 0.0, 0.35)
+        paste(f, self.label, 0, 330 + 40 * (1 - p), p)
+        pb = prog(t, 0.05, 0.35)
+        for i, (cx, b, nm) in enumerate(self.sides):
+            dx = (-1 if i == 0 else 1) * 320 * (1 - pb)
+            paste(f, b, cx - b.width // 2 + dx, 620, pb)
+            paste(f, nm, cx - nm.width // 2 + dx, 905, pb)
+        if t >= self.PUNCH:
+            k = (t - self.PUNCH) / 0.22
+            s = 1.0 + 0.7 * (1 - ease_out(k))           # lands big, settles to normal size
+            sc = self.score if s <= 1.001 else self.score.resize(
+                (int(self.score.width * s), int(self.score.height * s)), Image.BILINEAR)
+            paste(f, sc, (W - sc.width) // 2, 1180 - sc.height // 2, min(1.0, k * 2))
+            flash = 0.5 - (t - self.PUNCH) * 3           # quick white flash on impact
+            if flash > 0:
+                f.alpha_composite(Image.new("RGBA", (W, H), (255, 255, 255, int(255 * flash))))
+
+
 class Intro:
-    dur = 3.0
+    dur = 2.4
 
     def __init__(self, data):
         self.mark = wordmark(200)
@@ -275,10 +352,10 @@ class Intro:
                                         fill=MUTED, anchor="mt")
         self.title = layer(W, 300)
         d = ImageDraw.Draw(self.title)
-        draw_center(d, data["TITLE"].upper(), fit(LATIN_BLACK, data["TITLE"].upper(), 92, 960), W // 2, 0, WHITE)
-        draw_center(d, data["SUBTITLE"].upper(), fit(LATIN_BLACK, data["SUBTITLE"].upper(), 78, 960), W // 2, 120, GOLD)
+        draw_center(d, data["TITLE"].upper(), fit(LATIN_BLACK, data["TITLE"].upper(), 92, 820), W // 2, 0, WHITE)
+        draw_center(d, data["SUBTITLE"].upper(), fit(LATIN_BLACK, data["SUBTITLE"].upper(), 78, 820), W // 2, 120, GOLD)
         if KHMER and data["SUBTITLE_KM"]:
-            draw_center(d, data["SUBTITLE_KM"], fit(KHMER, data["SUBTITLE_KM"], 64, 960), W // 2, 215, WHITE)
+            draw_center(d, data["SUBTITLE_KM"], fit(KHMER, data["SUBTITLE_KM"], 64, 820), W // 2, 215, WHITE)
 
     def draw(self, f, t):
         p1, p2, p3 = prog(t, 0.0, 0.6), prog(t, 0.35, 0.6), prog(t, 0.8, 0.6)
@@ -331,9 +408,11 @@ class Results:
 
     def draw(self, f, t):
         draw_header(f, self.header, t)
+        body = layer(W, H)
         for i, c in enumerate(self.cards):
             p = prog(t, 0.45 + 0.3 * i, 0.55)
-            paste(f, c, 50 + 700 * (1 - p), self.top + i * self.step, p)
+            paste(body, c, 50 + 700 * (1 - p), self.top + i * self.step, p)
+        paste_safe(f, body)
 
 
 class Table:
@@ -373,10 +452,12 @@ class Table:
 
     def draw(self, f, t):
         draw_header(f, self.header, t)
-        paste(f, self.colhead, 50, self.top - 55, prog(t, 0.3, 0.4))
+        body = layer(W, H)
+        paste(body, self.colhead, 50, self.top - 55, prog(t, 0.3, 0.4))
         for i, r in enumerate(self.imgs):
             p = prog(t, 0.4 + 0.08 * i, 0.45)
-            paste(f, r, 50, self.top + i * self.row_h + 40 * (1 - p), p)
+            paste(body, r, 50, self.top + i * self.row_h + 40 * (1 - p), p)
+        paste_safe(f, body, y_from=self.top - 60, y_to=self.top - 40)
 
 
 class Outro:
@@ -393,9 +474,9 @@ class Outro:
             draw_center(d, km, fit(KHMER, km, 60, 960), W // 2, y, WHITE)
             y += 120
         for label, value, col in [("TELEGRAM", data["TELEGRAM"], BLUE), ("YOUTUBE", data["YOUTUBE"], RED)]:
-            d.rounded_rectangle([140, y, 940, y + 130], radius=40, fill=col)
+            d.rounded_rectangle([180, y, 900, y + 130], radius=40, fill=col)
             d.text((W // 2, y + 22), label, font=font(LATIN_BOLD, 28), fill=WHITE, anchor="mt")
-            d.text((W // 2, y + 62), value, font=fit(LATIN_BLACK, value, 52, 740), fill=WHITE, anchor="mt")
+            d.text((W // 2, y + 62), value, font=fit(LATIN_BLACK, value, 52, 660), fill=WHITE, anchor="mt")
             y += 165
 
     def draw(self, f, t):
@@ -425,25 +506,51 @@ def draw_header(f, img, t):
 # ---------- render ----------
 def render(data, out_path, preview=False):
     bg = make_background()
-    scenes = [s for s in (Intro(data), Results(data), Table(data), Outro(data)) if s.dur > 0]
+    scenes = [s for s in (Hook(data), Intro(data), Results(data), Table(data), Outro(data)) if s.dur > 0]
     total = sum(s.dur for s in scenes)
     frames = int(total * FPS)
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    out_dir = os.path.dirname(out_path)
+    os.makedirs(out_dir, exist_ok=True)
 
+    # ---- sound: music + effects timed to the scenes, then loudness-matched for YouTube
+    starts, t0 = [], 0.0
+    for s in scenes:
+        starts.append(t0)
+        t0 += s.dur
+    whooshes = starts[1:]
+    hits = [st + Hook.PUNCH for st, s in zip(starts, scenes) if isinstance(s, Hook)]
+    pops = [st + 0.45 + 0.3 * k for st, s in zip(starts, scenes) if isinstance(s, Results)
+            for k in range(len(s.cards))]
     music = next(iter(sorted(glob.glob(os.path.join(HERE, "music.*")))), None)
-    if music:   # your own music file: loop it, fade in/out
-        audio_in = ["-stream_loop", "-1", "-i", music]
-        audio_fx = ["-af", f"afade=t=in:d=0.5,afade=t=out:st={max(0, total - 1.5):.2f}:d=1.5,volume=0.8"]
-    else:
+    music_label = music or "made by sound.py"
+    try:
+        sfx = sound.sfx_wav(os.path.join(out_dir, "_sfx.wav"), total, whooshes, hits, pops)
+        if not music:
+            music = sound.music_wav(os.path.join(out_dir, "_music.wav"), total)
+            audio_in = ["-i", music, "-i", sfx]
+        else:   # your own music file: loop it
+            audio_in = ["-stream_loop", "-1", "-i", music, "-i", sfx]
+        fade_st = max(0.0, total - 1.5)
+        audio_fx = ["-filter_complex",
+                    f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.55,"
+                    f"afade=t=in:d=0.4,afade=t=out:st={fade_st:.2f}:d=1.5[m];"
+                    f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo[s];"
+                    f"[m][s]amix=inputs=2:duration=first:normalize=0,"
+                    f"loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[a]",
+                    "-map", "0:v", "-map", "[a]"]
+    except Exception as e:      # never lose the video because of the sound
+        print(f"  [sound] failed ({e}); making a silent video")
+        music_label = "none (silent)"
         audio_in = ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
-        audio_fx = []
+        audio_fx = ["-map", "0:v", "-map", "1:a"]
     cmd = (["ffmpeg", "-y", "-loglevel", "error",
             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
            + audio_in + audio_fx +
-           ["-map", "0:v", "-map", "1:a", "-t", f"{total:.2f}", "-c:v", "libx264", "-preset", "veryfast",
-            "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+           ["-t", f"{total:.2f}", "-c:v", "libx264", "-preset", "veryfast",
+            "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
             "-movflags", "+faststart", out_path])
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    thumb_at = int((1.2 if isinstance(scenes[0], Hook) else 2.6) * FPS)
 
     preview_at = set()
     if preview:
@@ -466,7 +573,7 @@ def render(data, out_path, preview=False):
             rgb = frame.convert("RGB")
             if fi in preview_at:
                 rgb.save(os.path.join(os.path.dirname(out_path), f"preview_{fi:04d}.png"))
-            if fi == int(2.6 * FPS):
+            if fi == thumb_at:
                 rgb.save(os.path.join(os.path.dirname(out_path), "thumbnail.png"))
             proc.stdin.write(rgb.tobytes())
             fi += 1
@@ -479,7 +586,12 @@ def render(data, out_path, preview=False):
     print(f"Made {out_path}  ({total:.1f}s, {fi} frames)")
     from PIL import features
     print(f"  Khmer shaping (raqm): {features.check('raqm')}")
-    print(f"  Khmer font: {KHMER or 'none'} | music: {music or 'none (silent)'} | logos: {', '.join(logos) or 'none'}")
+    print(f"  Khmer font: {KHMER or 'none'} | music: {music_label} | logos: {', '.join(logos) or 'none'}")
+    for tmp in ("_sfx.wav", "_music.wav"):
+        try:
+            os.remove(os.path.join(out_dir, tmp))
+        except OSError:
+            pass
 
 
 if __name__ == "__main__":
