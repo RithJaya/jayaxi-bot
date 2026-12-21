@@ -1,0 +1,59 @@
+name: Football records tracker
+
+on:
+  schedule:
+    # Every 2 hours - checks for newly-finished matches, and for the admin's Yes/No taps
+    - cron: "15 */2 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: records
+  cancel-in-progress: false
+
+jobs:
+  records:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check the admin's Yes/No taps first
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ADMIN_ID: ${{ secrets.TELEGRAM_ADMIN_ID }}
+        run: python records.py answers
+
+      - name: Scan for newly broken records
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ADMIN_ID: ${{ secrets.TELEGRAM_ADMIN_ID }}
+        run: python records.py scan
+
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "cpl-bot"
+          git config user.email "cpl-bot@users.noreply.github.com"
+          git add records_state.json
+          git diff --cached --quiet || git commit -q -m "Records: update state"
+          git pull --rebase -q || true
+          git push -q || true
+
+      - name: Alert admin on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_ID: ${{ secrets.TELEGRAM_ADMIN_ID }}
+          MSG: "\u26A0\uFE0F Jaya XI: '${{ github.workflow }}' failed.\nhttps://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_ADMIN_ID}" \
+            --data-urlencode "text=${MSG}" > /dev/null || true
