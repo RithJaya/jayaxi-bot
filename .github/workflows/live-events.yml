@@ -1,0 +1,51 @@
+name: Live goals and red cards
+
+on:
+  schedule:
+    - cron: "5,35 * * * *"   # every 30 min; when a match is on, the run stays on and checks every minute
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-events
+  cancel-in-progress: false
+
+jobs:
+  live-events:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Post live goals and red cards
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python live_events.py
+
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "cpl-bot"
+          git config user.email "cpl-bot@users.noreply.github.com"
+          git add live_events_state.json debug 2>/dev/null || true
+          git diff --cached --quiet || git commit -q -m "Live events: update state"
+          git pull --rebase -q || true
+          git push -q || true
+
+      - name: Alert admin on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_ID: ${{ secrets.TELEGRAM_ADMIN_ID }}
+          MSG: "\u26A0\uFE0F Jaya XI: '${{ github.workflow }}' failed.\nhttps://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_ADMIN_ID}" \
+            --data-urlencode "text=${MSG}" > /dev/null || true
