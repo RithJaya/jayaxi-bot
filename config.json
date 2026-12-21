@@ -64,6 +64,12 @@
     "telegram_tab": "Telegram ក្លឹប និងកីឡាករ",
     "team_names_tab": "ឈ្មោះក្រុមជាខ្មែរ"
   },
+  "records_sheet": {
+    "id": "1BZtGd9bn69xP1C0gQBeMTjThvY9qC4-W_jLpIFZCE58",
+    "all_time_tab": "all_time",
+    "current_season_tab": "current_season",
+    "champions_history_tab": "champions_history"
+  },
   "topics": {
     "phnompenhcrown": {
       "name": "Phnom Penh Crown",
