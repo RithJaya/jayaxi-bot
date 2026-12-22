@@ -25,7 +25,11 @@ the last RECENT hours are posted, so the first run never floods old results.
 """
 
 import html
+import json
 import os
+import urllib.error
+import urllib.request
+import uuid
 import re
 import sys
 import time
@@ -199,6 +203,61 @@ def result_text(r, link, comp_km, table, settings):
     return "\n".join(lines)
 
 
+# ---------- result picture (design/card.py) ----------
+def make_card(r, mid):
+    """PNG result card for a CPL match, or None (any problem -> text-only post)."""
+    if r["comp"] != "premier":              # only CPL for now; League 2 comes later
+        return None
+    try:
+        sys.path.insert(0, os.path.join(HERE, "design"))
+        import card
+        out = os.path.join(HERE, f"result_{mid}.png")
+        return card.render(card.cpl_result_card(r), out)
+    except Exception as e:
+        print(f"[card] match {mid}: {e}")
+        return None
+
+
+def send_photo(token, chat, photo, caption, thread_id=None):
+    """photo = a file path (upload) or a Telegram file_id (re-use). Returns the file_id."""
+    fields = {"chat_id": str(chat), "caption": caption, "parse_mode": "HTML"}
+    if thread_id:
+        fields["message_thread_id"] = str(thread_id)
+    url = f"https://api.telegram.org/bot{token}/sendPhoto"
+    if os.path.exists(photo):
+        boundary = uuid.uuid4().hex
+        body = b"".join(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode()
+                        for k, v in fields.items())
+        with open(photo, "rb") as fh:
+            body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"result.png\"\r\n"
+                     "Content-Type: image/png\r\n\r\n").encode() + fh.read() + f"\r\n--{boundary}--\r\n".encode()
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    else:
+        fields["photo"] = photo
+        req = urllib.request.Request(url, data=urllib.parse.urlencode(fields).encode())
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            res = json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        res = json.loads(e.read() or b"{}")
+    if not res.get("ok"):
+        raise RuntimeError(res.get("description", res))
+    return res["result"]["photo"][-1]["file_id"]
+
+
+def post(token, chat, text, png, thread_id):
+    """Picture with the result text as caption; text alone if there is no picture.
+    A caption can hold 1,024 characters: a longer text goes as a reply-free second message."""
+    if not png:
+        bot.send_telegram(token, chat, text, thread_id)
+        return None
+    if len(text) <= 1000:
+        return send_photo(token, chat, png, text, thread_id)
+    fid = send_photo(token, chat, png, text.split("\n", 1)[0], thread_id)
+    bot.send_telegram(token, chat, text, thread_id)
+    return fid
+
+
 # ---------- main ----------
 def main():
     dry = "--dry-run" in sys.argv
@@ -212,7 +271,9 @@ def main():
         if not r:
             sys.exit("Not a finished match page.")
         table = live.khmer_names(cfg)
-        print(result_text(r, f"{live.SITE}/match/<id>", comps_km.get(r["comp"], ""), table, settings))
+        text = result_text(r, f"{live.SITE}/match/<id>", comps_km.get(r["comp"], ""), table, settings)
+        print(text)
+        print(f"\n[caption length {len(text)}] [picture] {make_card(r, 'test')}")
         return
 
     bot.apply_sheet(cfg)
@@ -243,17 +304,27 @@ def main():
         link = f"{live.SITE}/match/{mid}"
         text = result_text(r, link, comps_km.get(r["comp"], ""), table, settings)
         threads = live.topics_for([r["home"], r["away"]], cfg.get("topics", {})) or [None]
+        png = make_card(r, mid)
         for th in threads:
             if dry:
-                print(f"--- [match {mid} -> topic {th or 'General'}]\n{text}")
+                print(f"--- [match {mid} -> topic {th or 'General'}] picture: {png}\n{text}")
                 continue
             try:
-                bot.send_telegram(token, chat, text, th)
+                fid = post(token, chat, text, png, th)
+                if fid:
+                    png = fid                     # second topic re-uses the uploaded picture
             except Exception as e:
                 print(f"[telegram] topic {th}: {e}")
-                if th:                            # wrong topic -> General instead
-                    bot.send_telegram(token, chat, text)
+                try:                              # picture failed or wrong topic -> plain text
+                    bot.send_telegram(token, chat, text, th)
+                except Exception as e2:
+                    print(f"[telegram] topic {th} text: {e2}")
+                    if th:
+                        bot.send_telegram(token, chat, text)
             time.sleep(3)
+        for f in os.listdir(HERE):
+            if f.startswith("result_") and f.endswith(".png"):
+                os.remove(os.path.join(HERE, f))
         if not dry:
             state["posted"].append(str(mid))
             state["posted"] = state["posted"][-500:]
