@@ -1,7 +1,14 @@
 {
- "last_week_done": 12,
- "last_fetch": 1798372132,
+ "last_week_done": 13,
+ "last_fetch": 1798383577,
  "tg_offset": 194702195,
- "pending": {},
- "scan_from": 977
+ "pending": {
+  "1ea2ed01": {
+   "file_id": "BAACAgUAAxkDAAMKazEoNyhGR_yq0bWOXRtdwJG886oAAjQjAAI4cIlV2o_rbm-WkCI9BA",
+   "title": "CPL 2026/27",
+   "subtitle": "Week 13 Results",
+   "at": 1798383672
+  }
+ },
+ "scan_from": 982
 }
